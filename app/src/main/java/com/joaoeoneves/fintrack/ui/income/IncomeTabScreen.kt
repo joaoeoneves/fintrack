@@ -165,8 +165,12 @@ private fun IncomeContent(
             showScaleSwitch = true,
             modifier = Modifier.padding(horizontal = Dimens.Space8),
         )
-        IncomeHeadline(history = state.history, outlook = state.outlook)
         val month = state.month
+        IncomeHeadline(
+            history = state.history,
+            outlook = state.outlook,
+            plannedCents = month?.incomeRows?.sumOf { it.cents },
+        )
         if (month != null) {
             MonthCard(state, month, viewModel, onOpenSalaryProfile) { editingWorkingDays = true }
         }

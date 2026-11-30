@@ -38,6 +38,7 @@ import com.joaoeoneves.fintrack.ui.activity.analytics.incomeAnalytics
 import com.joaoeoneves.fintrack.ui.activity.analytics.incomeFigures
 import com.joaoeoneves.fintrack.ui.activity.analytics.spendingFigures
 import com.joaoeoneves.fintrack.ui.common.formatAmountCents
+import com.joaoeoneves.fintrack.ui.dashboard.BreakdownEmpty
 import com.joaoeoneves.fintrack.ui.dashboard.CategoryBreakdownSection
 import com.joaoeoneves.fintrack.ui.designsystem.SectionTitle
 import com.joaoeoneves.fintrack.ui.designsystem.SegmentedTextTabs
@@ -79,7 +80,9 @@ fun SpendingHistory(
                 EvolutionSection(it, padding)
             }
         }
-        if (!analytics.breakdown.isEmpty) {
+        if (analytics.breakdown.isEmpty) {
+            BreakdownEmpty(Modifier.padding(horizontal = Dimens.ScreenPadding))
+        } else {
             SpendingBreakdown(analytics.breakdown, onCategoryClick, aboveAverage)
         }
     }
@@ -134,41 +137,51 @@ private fun SpendingBreakdown(
 }
 
 /**
- * The Income tab's headline: Received with "of X expected", or nothing when nothing was received. A current or
- * future year ([outlook]) reads Received, then what the plan still expects and the year's total instead.
+ * The Income tab's headline: Received with "of X expected". Before anything arrives it reads Expected with the
+ * period's expected total instead ([plannedCents], the month's income lines, stands in when there is no history
+ * yet, e.g. a future month); nothing at all only when nothing is received or expected. A current or future year
+ * ([outlook]) reads Received, then what the plan still expects and the year's total instead.
  */
 @Composable
 fun IncomeHeadline(
     history: ActivityHistory?,
     modifier: Modifier = Modifier,
     outlook: YearIncomeOutlook? = null,
+    plannedCents: Long? = null,
 ) {
     if (outlook != null) {
         YearHeadline(outlook, modifier)
         return
     }
     val analytics = remember(history) { history?.incomeAnalytics() }
-    if (analytics != null && analytics.receivedCents != 0L) {
-        Column(modifier = modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.padding(horizontal = Dimens.ScreenPadding)) {
-                ReceivedTotal(analytics.receivedCents)
-                if (analytics.expectedCents != null) {
-                    val expected = formatAmountCents(analytics.expectedCents)
-                    Text(
-                        text =
-                            if (analytics.missingCents != null) {
-                                stringResource(
-                                    R.string.activity_expected_missing,
-                                    expected,
-                                    formatAmountCents(analytics.missingCents),
-                                )
-                            } else {
-                                stringResource(R.string.activity_expected, expected)
-                            },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = FinTrackTheme.colors.textSecondary,
-                    )
-                }
+    if (analytics == null || analytics.receivedCents == 0L) {
+        val expected = analytics?.expectedCents ?: plannedCents
+        if (expected != null && expected > 0L) {
+            Column(modifier = modifier.fillMaxWidth().padding(horizontal = Dimens.ScreenPadding)) {
+                HeadlineTotal(R.string.activity_expected_total, expected)
+            }
+        }
+        return
+    }
+    Column(modifier = modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(horizontal = Dimens.ScreenPadding)) {
+            ReceivedTotal(analytics.receivedCents)
+            if (analytics.expectedCents != null) {
+                val expected = formatAmountCents(analytics.expectedCents)
+                Text(
+                    text =
+                        if (analytics.missingCents != null) {
+                            stringResource(
+                                R.string.activity_expected_missing,
+                                expected,
+                                formatAmountCents(analytics.missingCents),
+                            )
+                        } else {
+                            stringResource(R.string.activity_expected, expected)
+                        },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = FinTrackTheme.colors.textSecondary,
+                )
             }
         }
     }
@@ -198,9 +211,15 @@ private fun YearHeadline(
 }
 
 @Composable
-private fun ReceivedTotal(cents: Long) {
+private fun ReceivedTotal(cents: Long) = HeadlineTotal(R.string.activity_received_total, cents)
+
+@Composable
+private fun HeadlineTotal(
+    @StringRes label: Int,
+    cents: Long,
+) {
     Text(
-        text = stringResource(R.string.activity_received_total),
+        text = stringResource(label),
         style = MaterialTheme.typography.labelMedium,
         color = FinTrackTheme.colors.textSecondary,
     )

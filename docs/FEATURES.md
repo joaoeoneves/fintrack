@@ -6,8 +6,8 @@ Everything the app does, screen by screen. The [README](../README.md) has the sh
 - Home, Activity, Income and Spending, plus an avatar with your initial that opens Account & settings.
   Every tab has the same Month | Year switch (calendar year).
 - **Home**: a **Get started** checklist (hidden when done; it ticks a step once the server has confirmed it),
-  a **To review** card (records posted automatically, each confirmed with its own check or all at once, and
-  "Make it recurring?" suggestions), an income card
+  a **To review** card in any month or year (records posted automatically, each confirmed with its own check or all
+  at once, and "Make it recurring?" suggestions), an income card
   (received of expected), a spending card, an *Invested* row with the share of what you received ("you invested 12% of what you received")
   that opens the investments page, quick add and the list of what is coming up (a bill can be marked paid early from it).
   An **Awaiting refund** card lists the expenses marked *Will be refunded* that are still owed, with the
@@ -17,7 +17,8 @@ Everything the app does, screen by screen. The [README](../README.md) has the sh
   from the edit screen, and multi-select by long press to change the category, toggle the meal card or
   delete several expenses at once (all with undo). Totals and breakdowns live
   in Spending and Income.
-- **Income**: received versus expected (the whole period, January to December in the Year view) with what is still to receive, income lines, days off by type
+- **Income**: received versus expected (the whole period, January to December in the Year view; before anything
+  arrives, the month's expected total) with what is still to receive, income lines, days off by type
   (vacation and other; one month or several at once; the working-day count follows from the
   calendar, holidays and days off), and history. Income counts by the date it was
   received.

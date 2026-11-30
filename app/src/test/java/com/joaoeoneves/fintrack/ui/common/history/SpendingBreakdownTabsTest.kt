@@ -63,4 +63,18 @@ class SpendingBreakdownTabsTest {
 
         rule.onNodeWithText("Essentials", useUnmergedTree = true).assertExists()
     }
+
+    @Test
+    fun withoutSpending_showsTheEmptyText() {
+        val analytics =
+            ActivityAnalytics(
+                spentCents = 0L,
+                split = SpendingSplit(0L, 0L, 0L),
+                breakdown = ActivityBreakdown(emptyList(), false, EnvelopesSummary(emptyList(), emptyList(), 0L)),
+                envelopeChips = emptyList(),
+            )
+        rule.setContent { FinTrackTheme { SpendingHistory(analytics, history = null, onCategoryClick = {}) } }
+
+        rule.onNodeWithText("No expenses in this period yet.").assertExists()
+    }
 }

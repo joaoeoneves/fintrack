@@ -77,6 +77,26 @@ class DashboardViewModelCardsTest : DashboardViewModelTestBase() {
         }
 
     @Test
+    fun invested_monthViewHidesTheRowWhenOnlyEarlierMonthsHadInvestments() =
+        runTest(testDispatcher) {
+            val vm = build(listOf(expense("etf", 5_000L, etf, noonOn(previousMonth, 4))))
+            collect(vm)
+
+            // The year has 5_000 invested, but this month has none: no "Invested 0,00 €" row.
+            assertNull(vm.content().invested)
+        }
+
+    @Test
+    fun yearScale_expectedIncomeCoversTheWholeYear() =
+        runTest(testDispatcher) {
+            val vm = build(plan = listOf(salary), handle = SavedStateHandle(mapOf("period" to "year:2026")))
+            collect(vm)
+
+            // Twelve months of salary, not just January to the current month.
+            assertEquals(12 * 100_000L, vm.content().expectedIncomeCents)
+        }
+
+    @Test
     fun incomeCard_showsReceivedAgainstTheExpectedPlannedIncome() =
         runTest(testDispatcher) {
             val pending = build(plan = listOf(salary))

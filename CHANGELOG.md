@@ -5,6 +5,16 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [5.18] - 2026-11-30
+
+### Fixed
+- Income shows the month's expected total before anything arrives (a future month, or the current one before
+  payday), instead of no headline.
+- Home's Invested row no longer shows "0,00 €" for a month with no investment.
+- Spending says "No expenses in this period yet." for a period with no spending.
+- Home's Year view expects the whole year's income, like Income's Year view.
+- Home's To review card shows in any month or year, like Awaiting refund.
+
 ## [5.17] - 2026-11-30
 
 ### Added

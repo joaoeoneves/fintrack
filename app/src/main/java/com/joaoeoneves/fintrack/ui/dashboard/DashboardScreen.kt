@@ -211,7 +211,7 @@ private fun DashboardContent(
             PaddingValues(bottom = Dimens.AddPillClearance + Dimens.Space16 + contentPadding.calculateBottomPadding()),
     ) {
         startItems(start = actions.blocks.start)
-        reviewItems(review = actions.blocks.review, visible = state.showsCurrentMonthBlocks)
+        reviewItems(review = actions.blocks.review)
         awaitingRefundItems(awaiting = actions.blocks.awaitingRefund)
         summaryItems(state = state, callbacks = callbacks)
         quickAddItems(blocks = actions.blocks, visible = state.showsCurrentMonthBlocks, callbacks = callbacks)

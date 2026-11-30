@@ -85,7 +85,14 @@ class DashboardViewModel
             val endMonth = endMonthOf(period, today, zone, now)
             return combine(
                 observePeriodOverview(period, now, zone, recentLimit = 0),
-                observeMonthlyHistory(endMonth, HISTORY_MONTHS, zone, today),
+                // A year's expected income covers all its months, like the Income tab's year total.
+                observeMonthlyHistory(
+                    endMonth,
+                    HISTORY_MONTHS,
+                    zone,
+                    today,
+                    expectedThrough = (period as? Period.Year)?.let { YearMonth.of(it.year, DECEMBER) },
+                ),
             ) { overview, history -> contentOf(overview, history, ViewedPeriod(period, endMonth, today), now) }
                 .catch { e ->
                     Log.w(TAG, "Dashboard flow failed", e)
@@ -140,7 +147,7 @@ class DashboardViewModel
             val (period, endMonth, today) = viewed
             val isYear = period is Period.Year
             val months =
-                if (isYear) (1..endMonth.monthValue).map { YearMonth.of(endMonth.year, it) } else listOf(endMonth)
+                if (isYear) (1..DECEMBER).map { YearMonth.of(endMonth.year, it) } else listOf(endMonth)
             val expected =
                 history.incomeSources
                     .sumOf { source -> source.months.filter { it.month in months }.sumOf { it.expectedCents ?: 0L } }
@@ -169,7 +176,7 @@ class DashboardViewModel
                                 investedCents = if (isYear) yearSaved else monthSaved,
                                 receivedCents = overview.summary.incomeCents,
                             ),
-                    ).takeIf { (it.monthCents ?: 0L) != 0L || yearSaved != 0L },
+                    ).takeIf { it.shownCents != 0L },
                 spendingAverageMonths = comparison.averageMonths,
             )
         }

@@ -152,8 +152,9 @@ fun CategoryBreakdownSection(
     }
 }
 
+/** "No expenses in this period yet.": the breakdown's empty state, also used by the Spending tab. */
 @Composable
-private fun BreakdownEmpty(modifier: Modifier = Modifier) {
+internal fun BreakdownEmpty(modifier: Modifier = Modifier) {
     Text(
         text = stringResource(R.string.dashboard_no_expenses),
         style = MaterialTheme.typography.bodyMedium,

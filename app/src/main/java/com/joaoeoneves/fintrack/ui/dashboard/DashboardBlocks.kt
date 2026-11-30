@@ -113,11 +113,9 @@ internal fun LazyListScope.startItems(start: StartChecklistModel) {
     }
 }
 
-internal fun LazyListScope.reviewItems(
-    review: ReviewInboxModel,
-    visible: Boolean,
-) {
-    if (visible && review.hasContent) {
+/** "To review" holds records of any month, so it shows whatever period Home is on, like "Awaiting refund". */
+internal fun LazyListScope.reviewItems(review: ReviewInboxModel) {
+    if (review.hasContent) {
         item(key = "review_inbox") {
             ScreenItem(Modifier.padding(top = SectionSpacing)) { ReviewInboxCard(model = review) }
         }
