@@ -82,6 +82,7 @@ fun rememberHomeBlocks(
                         onDismiss = recurringViewModel::onDismiss,
                     ),
                 onConfirmAll = reviewViewModel::onConfirmAll,
+                onConfirm = reviewViewModel::onConfirm,
                 onRemove = reviewViewModel::onRemove,
                 onOpenExpense = callbacks.onOpenExpense,
                 onOpenIncome = callbacks.onOpenIncome,

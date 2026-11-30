@@ -6,9 +6,10 @@ Everything the app does, screen by screen. The [README](../README.md) has the sh
 - Home, Activity, Income and Spending, plus an avatar with your initial that opens Account & settings.
   Every tab has the same Month | Year switch (calendar year).
 - **Home**: a **Get started** checklist (hidden when done; it ticks a step once the server has confirmed it),
-  a **To review** card (records posted automatically and "Make it recurring?" suggestions), an income card
+  a **To review** card (records posted automatically, each confirmed with its own check or all at once, and
+  "Make it recurring?" suggestions), an income card
   (received of expected), a spending card, an *Invested* row with the share of what you received ("you invested 12% of what you received")
-  that opens the investments page, quick add and an informative list of what is coming up.
+  that opens the investments page, quick add and the list of what is coming up (a bill can be marked paid early from it).
   An **Awaiting refund** card lists the expenses marked *Will be refunded* that are still owed, with the
   total owed, how much of each is left and a *Record refund* action that opens a prefilled refund.
 - **Activity**: the list of expenses and income, with search, type, category, group and income source

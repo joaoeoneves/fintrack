@@ -29,6 +29,7 @@ class ReviewInboxModelTest {
         state = state,
         suggestion = RecurringSuggestionModel(suggestion, {}, {}),
         onConfirmAll = {},
+        onConfirm = {},
         onRemove = {},
         onOpenExpense = {},
         onOpenIncome = {},

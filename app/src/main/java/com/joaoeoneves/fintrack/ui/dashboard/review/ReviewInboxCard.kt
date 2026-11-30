@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
@@ -30,6 +32,7 @@ import com.joaoeoneves.fintrack.ui.common.formatAmountCents
 import com.joaoeoneves.fintrack.ui.common.rememberDeletedMessage
 import com.joaoeoneves.fintrack.ui.dashboard.recurring.RecurringSuggestionModel
 import com.joaoeoneves.fintrack.ui.dashboard.recurring.RecurringSuggestionUiState
+import com.joaoeoneves.fintrack.ui.designsystem.FinTrackIconButton
 import com.joaoeoneves.fintrack.ui.designsystem.GhostButton
 import com.joaoeoneves.fintrack.ui.designsystem.SectionTitle
 import com.joaoeoneves.fintrack.ui.designsystem.showActionSnackbar
@@ -44,6 +47,7 @@ data class ReviewInboxModel(
     val state: ReviewInboxUiState,
     val suggestion: RecurringSuggestionModel,
     val onConfirmAll: () -> Unit,
+    val onConfirm: (Transaction) -> Unit,
     val onRemove: (Transaction) -> Unit,
     val onOpenExpense: (String) -> Unit,
     val onOpenIncome: (String) -> Unit,
@@ -61,8 +65,9 @@ val ReviewInboxModel.count: Int
 
 /**
  * Home's "To review" card: the records recorded automatically and not yet looked at, plus the "Make it recurring?"
- * suggestion as one more row. Swiping a record removes it, tapping opens it (saving marks it reviewed) and
- * "Confirm all" marks every record reviewed; the suggestion is accepted or dismissed on its own row.
+ * suggestion as one more row. Each record has a check that confirms just that one, swiping removes it, tapping opens
+ * it (saving marks it reviewed) and "Confirm all" marks every record reviewed; the suggestion is accepted or
+ * dismissed on its own row.
  */
 @Composable
 fun ReviewInboxCard(
@@ -102,6 +107,12 @@ private fun ReviewRecords(
                     is Income ->
                         IncomeRow(item, rowModifier, onClick = { model.onOpenIncome(item.id) }, showDate = true)
                 }
+                FinTrackIconButton(
+                    icon = Icons.Outlined.CheckCircle,
+                    contentDescription = stringResource(R.string.home_review_confirm_one, item.label),
+                    onClick = { model.onConfirm(item) },
+                    tint = FinTrackTheme.colors.textSecondary,
+                )
             }
         }
         val more = state.total - state.items.size
@@ -183,3 +194,11 @@ fun ReviewInboxSnackbars(
         }
     }
 }
+
+/** The record's title as its row shows it: an expense's name or an income's source. */
+private val Transaction.label: String
+    get() =
+        when (this) {
+            is Expense -> name
+            is Income -> source
+        }

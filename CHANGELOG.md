@@ -5,6 +5,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [5.17] - 2026-11-30
+
+### Added
+- To review: each record has its own check, so you can confirm the ones that arrived and leave the rest.
+
+### Changed
+- Sign-in screen subtitle says what the app does; the working days note says weekdays minus holidays and days off.
+
 ## [5.16] - 2026-11-29
 
 ### Added

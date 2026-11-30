@@ -51,7 +51,7 @@
     <string name="error_sign_out_failed">Não foi possível terminar sessão</string>
 
     <!-- Autenticação -->
-    <string name="auth_subtitle">Inicia sessão para acompanhar as tuas despesas</string>
+    <string name="auth_subtitle">Rendimentos e gastos, mês a mês</string>
     <string name="auth_sign_in_with_google">Iniciar sessão com o Google</string>
     <string name="auth_continue_as_guest">Continuar como convidado</string>
     <string name="auth_guest_hint">Os teus dados ficam apenas neste dispositivo</string>
@@ -678,6 +678,7 @@
     <string name="error_write_permission">O servidor não aceitou uma alteração. Confirma que entraste com a conta certa.</string>
     <string name="home_review_subtitle">Registados automaticamente</string>
     <string name="home_review_confirm_all">Confirmar todos</string>
+    <string name="home_review_confirm_one">Confirmar %1$s</string>
     <string name="home_review_more">e mais %d</string>
     <string name="home_awaiting_refund_title">Por reembolsar</string>
     <string name="home_awaiting_refund_total">Falta %s</string>
@@ -697,7 +698,7 @@
     <string name="home_recurring_suggestion_dismiss">Ignorar</string>
     <string name="home_recurring_suggestion_dismissed">Sugestão ignorada</string>
     <string name="income_meal_card_no_allowance">Sem subsídio de refeição recebido em %1$s</string>
-    <string name="plan_working_days_computed">Dias úteis: %1$d (calendário menos feriados e folgas)</string>
+    <string name="plan_working_days_computed">Dias úteis: %1$d (dias de semana menos feriados e folgas)</string>
     <string name="evolution_caption_spent">Gasto %1$s</string>
     <string name="evolution_caption_received">Recebido %1$s</string>
     <string name="evolution_caption_received_expected">Recebido %1$s · Esperado %2$s</string>
@@ -753,5 +754,5 @@
     <string name="how_it_works_recurring_title">Recorrentes</string>
     <string name="how_it_works_recurring_body">Um item recorrente é uma despesa ou um rendimento que se repete, como a renda ou uma subscrição. No dia certo de cada mês a app regista-o por ti, sem teres de o escrever. Cada registo feito assim aparece em Por rever.</string>
     <string name="how_it_works_review_title">Por rever</string>
-    <string name="how_it_works_review_body">Por rever mostra o que a app registou sozinha. Toca num registo para o confirmar ou editar, ou usa Confirmar todos. Por reembolsar mostra as despesas que marcaste como Vai ser reembolsada. Indica o que falta receber, no total e em cada uma. Registar reembolso numa linha abre um reembolso já preenchido com o valor em falta. Abre a despesa para ver quanto já voltou.</string>
+    <string name="how_it_works_review_body">Por rever mostra o que a app registou sozinha. Usa o visto de um registo para o confirmar, toca nele para o ver ou editar, ou usa Confirmar todos. Por reembolsar mostra as despesas que marcaste como Vai ser reembolsada. Indica o que falta receber, no total e em cada uma. Registar reembolso numa linha abre um reembolso já preenchido com o valor em falta. Abre a despesa para ver quanto já voltou.</string>
 </resources>

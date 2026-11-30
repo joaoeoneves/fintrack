@@ -102,6 +102,21 @@ class ReviewInboxViewModel
             }
         }
 
+        /** Marks just [transaction] as reviewed: it leaves the card and the others stay. */
+        fun onConfirm(transaction: Transaction) {
+            viewModelScope.launch {
+                val ids = listOf(transaction.id)
+                val result =
+                    when (transaction) {
+                        is Expense -> expenseRepository.markReviewed(ids)
+                        is Income -> incomeRepository.markReviewed(ids)
+                    }
+                result
+                    .onSuccess { events.send(ReviewInboxEvent.Confirmed(1)) }
+                    .onFailure { Log.w(TAG, "Failed to confirm ${transaction.id}", it) }
+            }
+        }
+
         /** Deletes [transaction] through the shared use case and offers an undo (which keeps the review flag). */
         fun onRemove(transaction: Transaction) {
             viewModelScope.launch {

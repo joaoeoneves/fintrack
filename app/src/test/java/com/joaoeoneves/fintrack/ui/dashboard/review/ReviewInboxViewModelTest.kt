@@ -102,6 +102,37 @@ class ReviewInboxViewModelTest {
         }
 
     @Test
+    fun `confirming one income leaves the others to review`() =
+        runTest(dispatcher) {
+            val incomes = FakeIncomeRepository(listOf(flaggedIncome("salary"), flaggedIncome("meal")))
+            val model = vm(incomes = incomes)
+            val salary = incomes.getAllIncome().getOrThrow().first { it.id == "salary" }
+
+            model.onConfirm(salary)
+            advanceUntilIdle()
+
+            val stillFlagged = incomes.getAllIncome().getOrThrow().filter { it.needsReview }
+            assertEquals(listOf("meal"), stillFlagged.map { it.id })
+            assertEquals(ReviewInboxEvent.Confirmed(1), model.eventFlow.first())
+            val state = model.uiState.value as ReviewInboxUiState.Visible
+            assertEquals(listOf("meal"), state.items.map { it.id })
+            assertEquals(1, state.total)
+        }
+
+    @Test
+    fun `confirming one expense clears only its flag`() =
+        runTest(dispatcher) {
+            val expenses = FakeExpenseRepository(listOf(flagged("a"), flagged("b")))
+            val model = vm(expenses)
+
+            model.onConfirm(expenses.getAllExpenses().getOrThrow().first { it.id == "a" })
+            advanceUntilIdle()
+
+            val stillFlagged = expenses.getAllExpenses().getOrThrow().filter { it.needsReview }
+            assertEquals(listOf("b"), stillFlagged.map { it.id })
+        }
+
+    @Test
     fun `remove deletes through the use case and undo restores the item with its flag`() =
         runTest(dispatcher) {
             val expenses = FakeExpenseRepository(listOf(flagged("e1")))
