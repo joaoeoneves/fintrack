@@ -1,9 +1,22 @@
 # Changelog
 
 All notable changes to this project are documented here. The format follows
-[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions are tagged `vX.Y`.
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/). After 5.18, versions follow
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html) and are tagged `vX.Y.Z`
+(PATCH: fixes only; MINOR: new or changed features; MAJOR: changes that break older data or backups).
+Earlier versions were tagged `vX.Y` and keep those names.
 
 ## [Unreleased]
+
+## [5.18.1] - 2026-11-30
+
+### Fixed
+- Saving a salary profile with many extras, or an income line with 11 or 12 amount changes, no longer fails on
+  the server (the checks went over Firestore's per-request limit).
+- Accessibility: section titles are headings for screen readers, the sort button says "Sort: <order>", the
+  category icon and colour options are easier to tap, and with a large font the bottom bar, the tabs and the
+  percentages no longer break or lose characters.
+- The green and red amounts of the light theme have more contrast.
 
 ## [5.18] - 2026-11-30
 
@@ -399,7 +412,7 @@ No changes inside the app.
 - Light and dark themes, and a custom app icon.
 - Firestore security rules restricting data to its owner.
 
-[Unreleased]: https://github.com/joaoeoneves/fintrack/compare/v2.3...HEAD
+[Unreleased]: https://github.com/joaoeoneves/fintrack/compare/v5.18...HEAD
 [2.3]: https://github.com/joaoeoneves/fintrack/compare/v2.2...v2.3
 [2.2]: https://github.com/joaoeoneves/fintrack/compare/v2.1...v2.2
 [2.1]: https://github.com/joaoeoneves/fintrack/compare/v2.0...v2.1

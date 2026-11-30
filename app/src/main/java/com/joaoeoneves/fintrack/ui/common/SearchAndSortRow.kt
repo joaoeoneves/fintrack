@@ -23,10 +23,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.joaoeoneves.fintrack.R
 import com.joaoeoneves.fintrack.ui.designsystem.FinTrackDropdownMenu
 import com.joaoeoneves.fintrack.ui.designsystem.FinTrackMenuItem
 import com.joaoeoneves.fintrack.ui.theme.FinTrackTheme
@@ -70,8 +73,8 @@ fun SearchField(
 
 /**
  * Sort control: a round icon button that opens a dropdown of all [options], with the selected one
- * ticked. Icon-only so the search field next to it keeps its width; the current order is the
- * button's content description.
+ * ticked. Icon-only so the search field next to it keeps its width; it reads "Sort: <current order>" to
+ * accessibility services.
  */
 @Composable
 fun <T> SortDropdown(
@@ -85,14 +88,16 @@ fun <T> SortDropdown(
 
     Box(modifier = modifier) {
         val current = optionLabel(selected)
+        val sortDescription = stringResource(R.string.cd_sort_by, current)
         Box(
             modifier =
                 Modifier
                     .size(SortButtonSize)
                     .clip(CircleShape)
                     .background(FinTrackTheme.colors.surface2)
-                    .clickable { expanded = true }
-                    .semantics { contentDescription = current },
+                    .clickable(role = Role.DropdownList) { expanded = true }
+                    // "Sort: Newest first": what the button does, then the current order.
+                    .semantics { contentDescription = sortDescription },
             contentAlignment = Alignment.Center,
         ) {
             Icon(

@@ -14,6 +14,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -49,7 +51,13 @@ fun SectionTitle(
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.weight(1f).then(titleModifier).padding(vertical = Dimens.Space8),
+            // A heading, so TalkBack users can jump between a screen's sections.
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .semantics { heading() }
+                    .then(titleModifier)
+                    .padding(vertical = Dimens.Space8),
         )
         trailing?.invoke()
     }

@@ -2,6 +2,7 @@ plugins {
     alias(libs.plugins.kotlin.jvm)
     alias(libs.plugins.ktlint)
     alias(libs.plugins.detekt)
+    alias(libs.plugins.kover)
     `java-test-fixtures`
 }
 
@@ -34,4 +35,11 @@ dependencies {
     api(libs.javax.inject)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+}
+
+// Merged into :app's coverage report (scripts/gate.sh coverage).
+kover {
+    currentProject {
+        createVariant("coverage") { add("jvm") }
+    }
 }

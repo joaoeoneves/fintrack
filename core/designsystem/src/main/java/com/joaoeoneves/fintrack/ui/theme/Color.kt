@@ -27,8 +27,8 @@ val LightSurface2 = Color(0xFFEBEBED)
 val LightTextPrimary = Color(0xFF0A0A0A)
 val LightTextSecondary = Color(0x9E0A0A0A) // text at ~62% (>= 5:1 on white)
 val LightHairline = Color(0x14000000) // black at 8%
-val LightPositive = Color(0xFF007F45)
-val LightNegative = Color(0xFFD32F2F)
+val LightPositive = Color(0xFF00703D)
+val LightNegative = Color(0xFFC62828)
 val LightAccent = Color(0xFF8A5A00) // dark gold
 val LightOnAccent = Color(0xFFFFFFFF)
 val LightAccentText = Color(0xFF8A5A00)

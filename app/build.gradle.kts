@@ -9,7 +9,24 @@ plugins {
     alias(libs.plugins.ktlint)
     alias(libs.plugins.detekt)
     alias(libs.plugins.baselineprofile)
+    alias(libs.plugins.kover)
 }
+
+// The android-all jars Robolectric needs (versions in libs.versions.toml), copied into one folder for its offline mode.
+// One configuration per SDK: both are versions of the same module, and one configuration would keep only the newest.
+fun robolectricSdkJar(name: String) =
+    configurations.create(name) {
+        isCanBeConsumed = false
+        isTransitive = false
+    }
+val robolectricSdk35 = robolectricSdkJar("robolectricSdk35")
+val robolectricSdk36 = robolectricSdkJar("robolectricSdk36")
+val robolectricJarsDir = layout.buildDirectory.dir("robolectric-jars")
+val robolectricJars =
+    tasks.register<Sync>("robolectricJars") {
+        from(robolectricSdk35, robolectricSdk36)
+        into(robolectricJarsDir)
+    }
 
 android {
     namespace = "com.joaoeoneves.fintrack"
@@ -116,6 +133,12 @@ android {
             all {
                 // JVM/Robolectric tests are independent: fork one JVM per half of the cores.
                 it.maxParallelForks = (Runtime.getRuntime().availableProcessors() / 2).coerceAtLeast(1)
+                // Robolectric runs offline on the android-all jars Gradle resolved (see robolectricJars below):
+                // no download from Maven in the middle of a test run, which used to fail whole CI runs.
+                it.dependsOn(robolectricJars)
+                it.inputs.files(robolectricJars).withPropertyName("robolectricJars")
+                it.systemProperty("robolectric.offline", "true")
+                it.systemProperty("robolectric.dependency.dir", robolectricJarsDir.get().asFile.absolutePath)
             }
         }
     }
@@ -195,6 +218,9 @@ dependencies {
     testImplementation(testFixtures(project(":core:model")))
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.robolectric)
+    kover(project(":core:model"))
+    robolectricSdk35(libs.robolectric.androidAll35)
+    robolectricSdk36(libs.robolectric.androidAll36)
     testImplementation(platform(libs.androidx.compose.bom))
     testImplementation(libs.androidx.compose.ui.test.junit4)
     testImplementation(libs.androidx.junit)
@@ -226,5 +252,36 @@ androidComponents {
         extension.buildTypes
             .getByName("nonMinifiedRelease")
             .optimization.enable = false
+    }
+}
+
+// Test coverage (scripts/gate.sh coverage): the debug unit tests of :app plus :core:model's, merged through the
+// "coverage" variant both modules declare, in app/build/reports/kover/htmlCoverage/index.html. Generated code is left
+// out so the figures are about our own code.
+kover {
+    currentProject {
+        createVariant("coverage") { add("debug") }
+    }
+    reports {
+        filters {
+            excludes {
+                classes(
+                    "*.BuildConfig",
+                    "*.R",
+                    "*.R\$*",
+                    "*Hilt_*",
+                    "*_Factory",
+                    "*_Factory\$*",
+                    "*_HiltModules*",
+                    "*_MembersInjector",
+                    "*_Impl*",
+                    "dagger.hilt.*",
+                    "hilt_aggregated_deps.*",
+                    "*ComposableSingletons*",
+                    "*.di.*Module*",
+                )
+                annotatedBy("androidx.compose.ui.tooling.preview.Preview", "javax.annotation.processing.Generated")
+            }
+        }
     }
 }

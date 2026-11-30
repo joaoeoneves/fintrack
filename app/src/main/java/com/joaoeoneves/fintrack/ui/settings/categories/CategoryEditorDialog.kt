@@ -58,7 +58,10 @@ import com.joaoeoneves.fintrack.ui.theme.LocalDarkTheme
 
 private val OptionSize = 44.dp
 private val SwatchSize = 36.dp
-private val OptionSpacing = 8.dp
+
+// Each option is tapped in a 48dp box (the minimum touch target) around its smaller visible circle.
+private val OptionTouchSize = 48.dp
+private val OptionSpacing = 4.dp
 private val SectionSpacing = 16.dp
 private val SelectedBorderWidth = 2.dp
 
@@ -162,17 +165,21 @@ private fun IconPicker(
             categoryIconKeys.forEachIndexed { index, key ->
                 val selected = key == selectedKey
                 val description = stringResource(R.string.cd_category_icon_option, index + 1)
-                Box(
-                    modifier =
-                        Modifier
-                            .size(OptionSize)
-                            .clip(CircleShape)
-                            .border(selectionBorder(selected), CircleShape)
-                            .selectable(selected = selected, role = Role.RadioButton, onClick = { onSelected(key) })
-                            .semantics { contentDescription = description },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(categoryIconFor(key), contentDescription = null, tint = MaterialTheme.colorScheme.onSurface)
+                OptionTarget(selected, description, onClick = { onSelected(key) }) {
+                    Box(
+                        modifier =
+                            Modifier
+                                .size(OptionSize)
+                                .clip(CircleShape)
+                                .border(selectionBorder(selected), CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            categoryIconFor(key),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
                 }
             }
         }
@@ -194,20 +201,41 @@ private fun ColorPicker(
             categoryColorKeys.forEachIndexed { index, key ->
                 val selected = key == selectedKey
                 val description = stringResource(R.string.cd_category_color_option, index + 1)
-                Box(
-                    modifier =
-                        Modifier
-                            .size(SwatchSize)
-                            .clip(CircleShape)
-                            .background(categoryColorFor(key, isDark))
-                            .selectable(selected = selected, role = Role.RadioButton, onClick = { onSelected(key) })
-                            .semantics { contentDescription = description },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (selected) Icon(Icons.Filled.Check, contentDescription = null, tint = Color.White)
+                OptionTarget(selected, description, onClick = { onSelected(key) }) {
+                    Box(
+                        modifier =
+                            Modifier
+                                .size(SwatchSize)
+                                .clip(CircleShape)
+                                .background(categoryColorFor(key, isDark)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (selected) Icon(Icons.Filled.Check, contentDescription = null, tint = Color.White)
+                    }
                 }
             }
         }
+    }
+}
+
+/** A picker option: a 48dp radio-button touch target named [description], centring its smaller [content]. */
+@Composable
+private fun OptionTarget(
+    selected: Boolean,
+    description: String,
+    onClick: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    Box(
+        modifier =
+            Modifier
+                .size(OptionTouchSize)
+                .clip(CircleShape)
+                .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+                .semantics { contentDescription = description },
+        contentAlignment = Alignment.Center,
+    ) {
+        content()
     }
 }
 

@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import com.joaoeoneves.fintrack.R
@@ -308,7 +309,7 @@ private fun rowTapModifier(
 ): Modifier =
     if (tappable) {
         // A manual line opens its editor; a salary-profile row goes straight to the profile.
-        Modifier.clickable {
+        Modifier.clickable(role = Role.Button) {
             if (row.component == null) actions.onEdit(row.lines.first().id) else actions.onOpenSalaryProfile()
         }
     } else {

@@ -122,6 +122,7 @@
     <string name="cd_envelope_chip">%1$s, %2$s spent</string>
 
     <!-- Sort options -->
+    <string name="cd_sort_by">Sort: %1$s</string>
     <string name="sort_newest_first">Newest first</string>
     <string name="sort_oldest_first">Oldest first</string>
     <string name="sort_highest_amount">Highest amount</string>

@@ -15,6 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.joaoeoneves.fintrack.ui.theme.Dimens
 import com.joaoeoneves.fintrack.ui.theme.FinTrackTheme
@@ -49,7 +50,8 @@ fun FinTrackNavigationBar(
                     selected = index == selectedIndex,
                     onClick = { onSelect(index) },
                     icon = { Icon(entry.icon, contentDescription = null) },
-                    label = { Text(entry.label) },
+                    // One line: with a large font a long label ends in an ellipsis instead of breaking mid-word.
+                    label = { Text(entry.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     alwaysShowLabel = true,
                     colors = itemColors,
                     modifier = Modifier.testTag(entry.testTag),

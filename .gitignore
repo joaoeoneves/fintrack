@@ -19,3 +19,7 @@ google-services.json
 # Local-only parity fixtures with real personal figures (never commit)
 app/src/test/resources/private/
 __pycache__/
+
+# Firestore rules tests (firestore-tests/)
+firestore-tests/node_modules/
+firestore-debug.log

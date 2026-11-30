@@ -1,7 +1,7 @@
 name: CI
 
-# Static checks and build/tests, as two parallel jobs. Runs on pull requests, and the Release workflow calls it on
-# every release candidate (rc/vX.Y) before anything is published.
+# Static checks, build/tests and the firestore.rules tests, as three parallel jobs. Runs on pull requests, and the Release workflow calls it on
+# every release candidate (rc/vX.Y.Z) before anything is published.
 on:
   pull_request:
     branches: [main]
@@ -66,14 +66,8 @@ jobs:
       - *setup-gradle
       - *google-services
 
-      # Robolectric downloads its android-all jars from Maven at test time; a flaky download fails every
-      # Robolectric test, so keep them cached between runs.
-      - name: Cache Robolectric jars
-        uses: actions/cache@v6
-        with:
-          path: ~/.m2/repository/org/robolectric
-          key: robolectric-${{ hashFiles('gradle/libs.versions.toml') }}
-
+      # Robolectric runs offline on android-all jars resolved by Gradle (app/build.gradle.kts, robolectricJars), so
+      # they come from the Gradle cache above instead of a download in the middle of the tests.
       - name: Unit tests
         run: ./gradlew testDebugUnitTest :core:model:test
 
@@ -90,3 +84,21 @@ jobs:
             app/build/reports/tests
             core/*/build/reports/tests
           retention-days: 7
+
+  # firestore.rules against the Firestore emulator (firestore-tests/): who can read and write what, and which
+  # documents are accepted.
+  rules:
+    runs-on: ubuntu-latest
+    steps:
+      - *checkout
+      - *setup-java
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: firestore-tests/package-lock.json
+
+      - name: Firestore rules tests
+        run: scripts/rules-test.sh

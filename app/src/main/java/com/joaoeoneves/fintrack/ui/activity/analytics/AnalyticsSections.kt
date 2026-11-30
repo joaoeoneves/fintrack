@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -133,7 +133,8 @@ private fun AmountRow(
             color = FinTrackTheme.colors.textSecondary,
             textAlign = TextAlign.End,
             maxLines = 1,
-            modifier = Modifier.width(PercentColumnWidth),
+            // A minimum, not a fixed width: with a large font "50 %" would lose its percent sign.
+            modifier = Modifier.widthIn(min = PercentColumnWidth),
         )
         Text(
             text = formatAmountCents(cents),

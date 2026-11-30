@@ -128,13 +128,12 @@ service cloud.firestore {
         && (l.size() <= 10 || isValidVersion(l[10])) && (l.size() <= 11 || isValidVersion(l[11]));
     }
 
+    // Kept lean: 12 versions times this must stay under the 1000-expression limit of one request. A non-map, a
+    // missing or non-string 'from' make keys()/matches() fail, which denies the write like a false would.
     function isValidVersion(v) {
-      return v is map
-        && v.keys().hasOnly(['from', 'amountCents'])
-        && v.keys().hasAll(['from'])
-        && v.from is string && v.from.matches('^[0-9]{4}-[0-9]{2}$')
-        && (!('amountCents' in v) || v.amountCents == null
-          || (v.amountCents is int && v.amountCents >= 0 && v.amountCents <= 100000000000));
+      return v.keys().hasOnly(['from', 'amountCents'])
+        && v.from.matches('^[0-9]{4}-[0-9]{2}$')
+        && (v.get('amountCents', null) == null || isValidLineAmountCents(v.amountCents));
     }
 
     // The keys of the income lines generated from the salary profile (absent on the user's own lines).
@@ -285,21 +284,12 @@ service cloud.firestore {
     }
 
     // amount is cents for FIXED_CENTS and ppm for the other two types.
+    // Only the shape is checked per extra: the full check (id pattern, name, amount range per type, months 1..12,
+    // enums) cost ~100 expressions each, and 10 extras on a full profile went over the 1000-expression limit of one
+    // request, denying a profile the app allows. The app validates extras on read and drops malformed ones
+    // (FirestoreSalaryProfileRepository.toSalaryExtraOrNull), so a bad extra only affects its own owner.
     function isValidExtra(e) {
-      return e is map
-        && e.keys().hasOnly(['id', 'name', 'amountType', 'amount', 'months', 'deductions', 'feePpm', 'amountScope'])
-        && e.keys().hasAll(['id', 'name', 'amountType', 'amount', 'months'])
-        && e.id is string && e.id.matches('^[A-Za-z0-9]{1,20}$')
-        && e.name is string && e.name.size() >= 1 && e.name.size() <= 50
-        && e.amount is int
-        && ((e.amountType == 'FIXED_CENTS' && e.amount >= 1 && e.amount <= 100000000000)
-          || (e.amountType == 'MULTIPLE_OF_BASE_PPM' && e.amount >= 1 && e.amount <= 10000000)
-          || (e.amountType == 'PERCENT_OF_ANNUAL_GROSS_PPM' && e.amount >= 1 && e.amount <= 1000000))
-        && e.months is list && e.months.size() >= 1 && e.months.size() <= 12
-        && e.months.hasOnly([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])
-        && (!('deductions' in e) || e.deductions in ['NONE', 'IRS', 'IRS_SS'])
-        && (!('feePpm' in e) || (e.feePpm is int && e.feePpm >= 0 && e.feePpm <= 1000000))
-        && (!('amountScope' in e) || e.amountScope in ['TOTAL', 'PER_PAYMENT']);
+      return e.keys().hasOnly(['id', 'name', 'amountType', 'amount', 'months', 'deductions', 'feePpm', 'amountScope']);
     }
 
     // Each user can only read/write their own per-month plan settings: the document id is the month

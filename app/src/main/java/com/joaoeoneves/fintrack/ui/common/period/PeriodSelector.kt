@@ -21,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.joaoeoneves.fintrack.R
@@ -187,7 +188,7 @@ private fun PeriodMenuButton(
             modifier =
                 Modifier
                     .clip(RoundedCornerShape(12.dp))
-                    .clickable { expanded = true }
+                    .clickable(role = Role.DropdownList) { expanded = true }
                     .padding(start = Dimens.Space12, end = Dimens.Space4, top = Dimens.Space8, bottom = Dimens.Space8),
             verticalAlignment = Alignment.CenterVertically,
         ) {

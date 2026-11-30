@@ -1,7 +1,7 @@
 name: Release
 
-# Each version arrives as one commit on top of main, pushed to rc/vX.Y. This runs the full CI on it and, when it
-# passes, builds and signs the APK (R8), moves main to the commit, tags it vX.Y, publishes the GitHub release with
+# Each version arrives as one commit on top of main, pushed to rc/vX.Y.Z. This runs the full CI on it and, when it
+# passes, builds and signs the APK (R8), moves main to the commit, tags it vX.Y.Z, publishes the GitHub release with
 # the CHANGELOG section as notes, and deletes the rc branch. A failed run leaves main and the tags untouched.
 on:
   push:
@@ -24,13 +24,14 @@ jobs:
         with:
           fetch-depth: 0
 
-      # versionCode = major*100 + minor, so minor must stay below 100 to keep codes unique.
+      # Semantic versions (MAJOR.MINOR.PATCH). versionCode = major*10000 + minor*100 + patch, so minor and patch stay
+      # below 100 to keep codes unique; 5.18.1 = 51801 is above every old X.Y code (major*100 + minor, up to 518).
       - name: Check the candidate
         id: version
         run: |
           tag="${GITHUB_REF_NAME#rc/}"
-          if ! [[ "$tag" =~ ^v([0-9]+)\.([0-9]+)$ ]] || (( 10#${BASH_REMATCH[2]} > 99 )); then
-            echo "::error::Branch '$GITHUB_REF_NAME' must be rc/vX.Y with a minor of 0..99"
+          if ! [[ "$tag" =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)$ ]] || (( 10#${BASH_REMATCH[2]} > 99 || 10#${BASH_REMATCH[3]} > 99 )); then
+            echo "::error::Branch '$GITHUB_REF_NAME' must be rc/vX.Y.Z with a minor and a patch of 0..99"
             exit 1
           fi
           if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
@@ -63,10 +64,10 @@ jobs:
 
       - name: Derive version
         run: |
-          [[ "$TAG" =~ ^v([0-9]+)\.([0-9]+)$ ]]
+          [[ "$TAG" =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]
           {
-            echo "VERSION_NAME=${BASH_REMATCH[1]}.${BASH_REMATCH[2]}"
-            echo "VERSION_CODE=$((10#${BASH_REMATCH[1]} * 100 + 10#${BASH_REMATCH[2]}))"
+            echo "VERSION_NAME=${BASH_REMATCH[1]}.${BASH_REMATCH[2]}.${BASH_REMATCH[3]}"
+            echo "VERSION_CODE=$((10#${BASH_REMATCH[1]} * 10000 + 10#${BASH_REMATCH[2]} * 100 + 10#${BASH_REMATCH[3]}))"
           } >> "$GITHUB_ENV"
 
       - name: Set up JDK 21
@@ -127,7 +128,7 @@ jobs:
 
       - name: Release notes
         run: |
-          # The "## [X.Y]" section of the CHANGELOG, without its heading; a short line when there is none.
+          # The "## [X.Y.Z]" section of the CHANGELOG, without its heading; a short line when there is none.
           awk -v v="$VERSION_NAME" '
             /^## \[/ { on = index($0, "## [" v "]") == 1; next }
             on' CHANGELOG.md > notes.md
