@@ -314,6 +314,9 @@
     <string name="recurring_skip">Ignorar</string>
     <string name="recurring_overdue">Em atraso</string>
     <string name="recurring_due_today">Hoje</string>
+    <string name="recurring_mark_paid">Marcar como pago</string>
+    <string name="recurring_mark_paid_title">Marcar %1$s como pago?</string>
+    <string name="recurring_mark_paid_body">%1$s fica registado como gasto hoje e não volta a ser registado na data prevista.</string>
     <plurals name="recurring_more_overdue">
         <item quantity="one">+%d em atraso</item>
         <item quantity="many">+%d em atraso</item>

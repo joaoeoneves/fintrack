@@ -67,12 +67,14 @@ class IncomeOwnershipTest {
     }
 
     @Test
-    fun canReceiveIn_onlyOnOrAfterThePayDate() {
+    fun canReceiveIn_fromTheStartOfItsMonth_beforeThePayDate() {
         val nov = YearMonth.of(2026, 11)
         val income = IncomeMonth.of(emptyList())
         val line = PlannedIncome("p1", "Salary", 100_000L, 0, payDay = 20)
         val row = incomeRowsIn(listOf(line), nov, income).single()
-        assertFalse(row.canReceiveIn(nov, income, LocalDate.of(2026, 11, 19)))
+        assertFalse(row.canReceiveIn(nov, income, LocalDate.of(2026, 10, 31)))
+        assertTrue(row.canReceiveIn(nov, income, LocalDate.of(2026, 11, 1)))
+        assertTrue(row.canReceiveIn(nov, income, LocalDate.of(2026, 11, 19)))
         assertTrue(row.canReceiveIn(nov, income, LocalDate.of(2026, 11, 20)))
         assertTrue(row.canReceiveIn(nov, income, LocalDate.of(2026, 12, 1)))
     }

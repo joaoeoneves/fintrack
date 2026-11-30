@@ -308,6 +308,9 @@
     <string name="recurring_skip">Skip</string>
     <string name="recurring_overdue">Overdue</string>
     <string name="recurring_due_today">Today</string>
+    <string name="recurring_mark_paid">Mark as paid</string>
+    <string name="recurring_mark_paid_title">Mark %1$s as paid?</string>
+    <string name="recurring_mark_paid_body">%1$s is recorded as spent today and it won\'t be recorded again on its due date.</string>
     <plurals name="recurring_more_overdue">
         <item quantity="one">+%d more overdue</item>
         <item quantity="other">+%d more overdue</item>

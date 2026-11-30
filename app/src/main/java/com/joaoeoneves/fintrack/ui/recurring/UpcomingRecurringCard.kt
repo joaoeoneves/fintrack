@@ -9,11 +9,16 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -27,6 +32,9 @@ import com.joaoeoneves.fintrack.domain.model.monthlyEquivalentCents
 import com.joaoeoneves.fintrack.ui.common.TestTags
 import com.joaoeoneves.fintrack.ui.common.formatAmountCents
 import com.joaoeoneves.fintrack.ui.common.rememberDayMonthText
+import com.joaoeoneves.fintrack.ui.designsystem.DialogTextButton
+import com.joaoeoneves.fintrack.ui.designsystem.FinTrackAlertDialog
+import com.joaoeoneves.fintrack.ui.designsystem.FinTrackIconButton
 import com.joaoeoneves.fintrack.ui.designsystem.Hairline
 import com.joaoeoneves.fintrack.ui.designsystem.SectionAction
 import com.joaoeoneves.fintrack.ui.designsystem.SectionTitle
@@ -44,12 +52,14 @@ const val DASHBOARD_UPCOMING_LIMIT = 5
 data class UpcomingRecurringModel(
     val state: UpcomingRecurringUiState,
     val onManage: () -> Unit,
+    /** Records an upcoming bill as paid today, before its due day. */
+    val onMarkPaid: (UpcomingOccurrence) -> Unit = {},
 )
 
 /**
- * The dashboard block listing what recurring bills/income are coming up, read-only (bills post themselves and land in
- * "To review"); hidden while loading or on error. Without any recurring items it collapses to a single
- * call-to-action row.
+ * The dashboard block listing what recurring bills/income are coming up (bills post themselves and land in
+ * "To review", or can be marked paid early with the row's check); hidden while loading or on error. Without any
+ * recurring items it collapses to a single call-to-action row.
  */
 @Composable
 fun UpcomingRecurringCard(
@@ -124,7 +134,9 @@ private fun UpcomingContent(
     }
     rows.take(DASHBOARD_UPCOMING_LIMIT).forEachIndexed { index, row ->
         if (index > 0) Hairline()
-        key(row.item.id, row.date) { UpcomingRow(row = row, today = state.today) }
+        key(row.item.id, row.date) {
+            UpcomingRow(row = row, today = state.today, onMarkPaid = { model.onMarkPaid(row) })
+        }
     }
     if (state.overview.annualExpenseCents > 0) {
         Text(
@@ -141,12 +153,14 @@ private fun UpcomingContent(
     }
 }
 
-/** One upcoming bill: name, its date (or "overdue" / "due today") and amount. */
+/** One upcoming bill: name, its date (or "overdue" / "due today"), amount and a check to mark it paid now. */
 @Composable
 private fun UpcomingRow(
     row: UpcomingOccurrence,
     today: LocalDate,
+    onMarkPaid: () -> Unit,
 ) {
+    var confirming by remember { mutableStateOf(false) }
     val status =
         when {
             row.date < today -> stringResource(R.string.recurring_overdue)
@@ -159,9 +173,37 @@ private fun UpcomingRow(
         } else {
             null
         }
-    SettingsRow(
-        title = row.item.name,
-        supportingText = listOfNotNull(status, more).joinToString(" · "),
-        value = formatAmountCents(row.item.amountCents),
-    )
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        SettingsRow(
+            title = row.item.name,
+            supportingText = listOfNotNull(status, more).joinToString(" · "),
+            value = formatAmountCents(row.item.amountCents),
+            modifier = Modifier.weight(1f),
+        )
+        FinTrackIconButton(
+            icon = Icons.Outlined.CheckCircle,
+            contentDescription = stringResource(R.string.recurring_mark_paid),
+            onClick = { confirming = true },
+            tint = FinTrackTheme.colors.textSecondary,
+        )
+    }
+    if (confirming) {
+        FinTrackAlertDialog(
+            onDismissRequest = { confirming = false },
+            title = { Text(stringResource(R.string.recurring_mark_paid_title, row.item.name)) },
+            text = { Text(stringResource(R.string.recurring_mark_paid_body, formatAmountCents(row.item.amountCents))) },
+            confirmButton = {
+                DialogTextButton(
+                    text = stringResource(R.string.recurring_mark_paid),
+                    onClick = {
+                        confirming = false
+                        onMarkPaid()
+                    },
+                )
+            },
+            dismissButton = {
+                DialogTextButton(text = stringResource(R.string.action_cancel), onClick = { confirming = false })
+            },
+        )
+    }
 }

@@ -44,9 +44,12 @@ fun filterOwnedInMonth(
 
 private const val MID_MONTH_DAY = 15
 
-/** Whether this row of [month] can be marked received: its pay date ([payDateIn]) is today or past. */
+/**
+ * Whether this row of [month] can be marked received: from the first day of [month] (pay often arrives a day or
+ * two early) or once its pay date ([payDateIn]) is today or past. A future month cannot be received yet.
+ */
 fun IncomeRow.canReceiveIn(
     month: YearMonth,
     income: IncomeMonth,
     today: LocalDate,
-): Boolean = payDateIn(month, income) <= today
+): Boolean = YearMonth.from(today) >= month || payDateIn(month, income) <= today

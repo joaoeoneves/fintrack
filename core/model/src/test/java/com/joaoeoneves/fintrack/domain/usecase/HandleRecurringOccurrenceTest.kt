@@ -114,6 +114,59 @@ class HandleRecurringOccurrenceTest {
         }
 
     @Test
+    fun payEarly_nextOccurrence_isRecordedToday_underItsOwnId_andAdvancesTheCursor() =
+        runBlocking {
+            repo.setItems(listOf(item.copy(handledThrough = march15)))
+
+            assertTrue(useCase.payEarly("r1", day(2026, 4, 15), today, zone).isSuccess)
+
+            val expense = repo.confirmedTransactions.single() as Expense
+            assertEquals("rec_r1_20260415", expense.id)
+            assertEquals(today, expense.date.atZone(zone).toLocalDate())
+            assertEquals(false, expense.needsReview)
+            assertEquals(day(2026, 4, 15), cursor())
+        }
+
+    @Test
+    fun payEarly_twice_isANoOpSuccess() =
+        runBlocking {
+            repo.setItems(listOf(item.copy(handledThrough = march15)))
+            useCase.payEarly("r1", day(2026, 4, 15), today, zone)
+
+            assertTrue(useCase.payEarly("r1", day(2026, 4, 15), today, zone).isSuccess)
+
+            assertEquals(1, repo.confirmedTransactions.size)
+        }
+
+    @Test
+    fun payEarly_beyondTheNextOccurrence_isRefused() =
+        runBlocking {
+            repo.setItems(listOf(item.copy(handledThrough = march15)))
+
+            val result = useCase.payEarly("r1", day(2026, 5, 15), today, zone)
+
+            assertTrue(result.exceptionOrNull() is IllegalArgumentException)
+            assertTrue(repo.confirmedTransactions.isEmpty())
+        }
+
+    @Test
+    fun payEarly_pausedItem_isRefused() =
+        runBlocking {
+            repo.setItems(listOf(item.copy(handledThrough = march15, active = false)))
+
+            assertTrue(useCase.payEarly("r1", day(2026, 4, 15), today, zone).isFailure)
+            assertTrue(repo.confirmedTransactions.isEmpty())
+        }
+
+    @Test
+    fun payEarly_dueOccurrence_isAPlainConfirm() =
+        runBlocking {
+            assertTrue(useCase.payEarly("r1", march15, today, zone).isSuccess)
+
+            assertEquals(march15, (repo.confirmedTransactions.single() as Expense).date.atZone(zone).toLocalDate())
+        }
+
+    @Test
     fun confirm_missingItem_failsWithNoSuchElement() =
         runBlocking {
             assertTrue(useCase.confirm("nope", march15, today, zone).exceptionOrNull() is NoSuchElementException)

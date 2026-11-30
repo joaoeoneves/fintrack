@@ -47,6 +47,8 @@ Everything the app does, screen by screen. The [README](../README.md) has the sh
   you choose).
 - Any line can be recorded automatically on its pay day (last working day, with Portuguese holidays, or
   a fixed day). Income can be per working day, with days off.
+- A line can be marked received any day of its month, also before its pay day (pay often arrives early);
+  automatic recording then leaves it alone.
 - The salary profile shows the vacation days left this year, and an optional annual raise in February
   makes a new salary apply from February (January keeps the previous one).
 
@@ -55,7 +57,8 @@ Everything the app does, screen by screen. The [README](../README.md) has the sh
   end dates and pause/resume.
 - Every recurring item is recorded automatically on its due date and shows up in *To review*, where you
   can check or change it. Recording twice (for example from a second device) never creates a duplicate.
-  The upcoming list on Home is informative.
+  Paid a bill early? Tick it in the upcoming list on Home (*Mark as paid*): it is recorded today and is not
+  recorded again on its due date.
 
 ## Guest mode and backup
 - "Continue as guest" uses the whole app with data kept in a single JSON file on the device; no Firebase

@@ -40,7 +40,9 @@ class IncomeTabViewModelReceiveTest : IncomeTabViewModelTestBase() {
 
             assertEquals(LocalDate.of(2026, 10, 30), receipts.payday)
             assertEquals(LocalDate.of(2026, 10, 15), receipts.today)
-            assertTrue(receipts.canReceive.isEmpty())
+            // Before the pay date, the current month's row can already be received (pay may arrive early).
+            val row = vm.content().incomeRows.single()
+            assertEquals(setOf(row.key), receipts.canReceive)
             assertTrue(receipts.receivedOn.isEmpty())
         }
 

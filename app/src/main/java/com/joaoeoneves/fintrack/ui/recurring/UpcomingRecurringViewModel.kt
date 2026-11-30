@@ -5,6 +5,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.joaoeoneves.fintrack.R
 import com.joaoeoneves.fintrack.domain.model.ExpectedIncome
+import com.joaoeoneves.fintrack.domain.model.UpcomingOccurrence
+import com.joaoeoneves.fintrack.domain.usecase.HandleRecurringOccurrence
 import com.joaoeoneves.fintrack.domain.usecase.ObserveExpectedIncome
 import com.joaoeoneves.fintrack.domain.usecase.ObserveUpcomingRecurring
 import com.joaoeoneves.fintrack.domain.usecase.RecurringOverview
@@ -19,6 +21,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import java.time.Clock
 import java.time.LocalDate
 import javax.inject.Inject
@@ -42,7 +45,10 @@ sealed interface UpcomingRecurringUiState {
     ) : UpcomingRecurringUiState
 }
 
-/** Drives the dashboard's read-only upcoming-recurring card: the bills coming up and the income still expected. */
+/**
+ * Drives the dashboard's upcoming-recurring card: the bills coming up (each can be marked paid before its day) and
+ * the income still expected.
+ */
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class UpcomingRecurringViewModel
@@ -50,6 +56,7 @@ class UpcomingRecurringViewModel
     constructor(
         observeUpcomingRecurring: ObserveUpcomingRecurring,
         observeExpectedIncome: ObserveExpectedIncome,
+        private val handleOccurrence: HandleRecurringOccurrence,
         private val clock: Clock,
     ) : ViewModel() {
         private val retryTrigger = MutableStateFlow(0)
@@ -80,5 +87,14 @@ class UpcomingRecurringViewModel
 
         fun onRetry() {
             retryTrigger.value++
+        }
+
+        /** Records [row] as paid today, ahead of its due day; automation then skips that occurrence. */
+        fun onMarkPaid(row: UpcomingOccurrence) {
+            viewModelScope.launch {
+                handleOccurrence
+                    .payEarly(row.item.id, row.date, LocalDate.now(clock), clock.zone)
+                    .onFailure { Log.w(TAG, "Failed to mark ${row.item.id} paid", it) }
+            }
         }
     }

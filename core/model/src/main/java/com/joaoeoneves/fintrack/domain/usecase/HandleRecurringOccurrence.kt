@@ -3,12 +3,14 @@ package com.joaoeoneves.fintrack.domain.usecase
 import com.joaoeoneves.fintrack.domain.model.Expense
 import com.joaoeoneves.fintrack.domain.model.Income
 import com.joaoeoneves.fintrack.domain.model.RecurringItem
+import com.joaoeoneves.fintrack.domain.model.firstPendingOccurrence
 import com.joaoeoneves.fintrack.domain.model.transactionFor
 import com.joaoeoneves.fintrack.domain.repository.CategoryRepository
 import com.joaoeoneves.fintrack.domain.repository.RecurringRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZoneId
 import javax.inject.Inject
 
@@ -59,6 +61,36 @@ class HandleRecurringOccurrence
                     }
                 recurringRepository.confirmOccurrence(itemId, occurrence, posted).getOrThrow()
             }
+
+        /**
+         * Marks [occurrence], the item's next pending one, as paid now: the user paid a bill before its due day.
+         * A due [occurrence] is confirmed as usual; a future one is recorded under the occurrence's id but dated
+         * [today] (when the money actually left), and the cursor moves past it so automation never posts it
+         * again. A no-op success when already handled; refused for any occurrence but the next pending one and for
+         * a paused item.
+         */
+        suspend fun payEarly(
+            itemId: String,
+            occurrence: LocalDate,
+            today: LocalDate,
+            zone: ZoneId,
+        ): Result<Unit> {
+            if (occurrence <= today) return confirm(itemId, occurrence, today, zone)
+            return runNonCancelling {
+                val item = latest(itemId)
+                if (isHandled(item, occurrence)) return@runNonCancelling
+                require(item.active) { "Recurring item $itemId is paused" }
+                require(item.firstPendingOccurrence() == occurrence) { "$occurrence is not the next occurrence" }
+                val catalog = categoryRepository.observeCategories().first()
+                val paidAt = today.atTime(LocalTime.NOON).atZone(zone).toInstant()
+                val posted =
+                    when (val transaction = item.transactionFor(occurrence, zone, catalog)) {
+                        is Expense -> transaction.copy(date = paidAt)
+                        is Income -> transaction.copy(date = paidAt)
+                    }
+                recurringRepository.confirmOccurrence(itemId, occurrence, posted).getOrThrow()
+            }
+        }
 
         private suspend fun latest(itemId: String): RecurringItem =
             recurringRepository.observeRecurring().first().firstOrNull { it.id == itemId }

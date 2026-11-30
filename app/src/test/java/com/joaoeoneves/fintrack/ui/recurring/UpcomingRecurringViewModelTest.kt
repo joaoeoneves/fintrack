@@ -1,11 +1,14 @@
 package com.joaoeoneves.fintrack.ui.recurring
 
 import android.app.Application
+import com.joaoeoneves.fintrack.data.FakeCategoryRepository
 import com.joaoeoneves.fintrack.data.FakeIncomeRepository
 import com.joaoeoneves.fintrack.data.FakeMonthSettingsRepository
 import com.joaoeoneves.fintrack.data.FakePlannedIncomeRepository
 import com.joaoeoneves.fintrack.data.FakeRecurringRepository
+import com.joaoeoneves.fintrack.domain.model.Expense
 import com.joaoeoneves.fintrack.domain.model.RecurringType
+import com.joaoeoneves.fintrack.domain.usecase.HandleRecurringOccurrence
 import com.joaoeoneves.fintrack.domain.usecase.ObserveExpectedIncome
 import com.joaoeoneves.fintrack.domain.usecase.ObserveUpcomingRecurring
 import com.joaoeoneves.fintrack.testutil.MutableClock
@@ -51,6 +54,7 @@ class UpcomingRecurringViewModelTest {
         UpcomingRecurringViewModel(
             ObserveUpcomingRecurring(repo),
             ObserveExpectedIncome(FakePlannedIncomeRepository(), FakeMonthSettingsRepository(), FakeIncomeRepository()),
+            HandleRecurringOccurrence(repo, FakeCategoryRepository()),
             clock,
         )
 
@@ -80,6 +84,33 @@ class UpcomingRecurringViewModelTest {
             assertEquals(day(2026, 3, 15), state.today)
             assertEquals(12_000L, state.overview.annualExpenseCents)
             assertTrue(state.overview.upcoming.any { it.item.id == "rent" && it.isDue })
+        }
+
+    @Test
+    fun onMarkPaid_futureBill_isRecordedToday_andTheRowMovesToTheNextOccurrence() =
+        runTest(testDispatcher) {
+            // Due on the 20th, five days after today (15 March); February is already handled.
+            val gym =
+                recurringItem(
+                    id = "gym",
+                    name = "Gym",
+                    amountCents = 3_000,
+                    dayOfMonth = 20,
+                    handledThrough = day(2026, 2, 20),
+                )
+            val repo = FakeRecurringRepository(listOf(gym))
+            val vm = viewModel(repo)
+            val row = content(started(vm)).overview.upcoming.single()
+            assertEquals(day(2026, 3, 20), row.date)
+
+            vm.onMarkPaid(row)
+            advanceUntilIdle()
+
+            val expense = repo.confirmedTransactions.single() as Expense
+            assertEquals("rec_gym_20260320", expense.id)
+            assertEquals(day(2026, 3, 15), expense.date.atZone(ZoneOffset.UTC).toLocalDate())
+            assertEquals(day(2026, 3, 20), repo.items.single().handledThrough)
+            assertTrue(content(vm.uiState.value).overview.upcoming.none { it.date == day(2026, 3, 20) })
         }
 
     @Test

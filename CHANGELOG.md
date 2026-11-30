@@ -5,6 +5,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [5.16] - 2026-11-29
+
+### Added
+- Income can be marked received before its pay day: the check on each income line shows from the first day of
+  its month, and automatic recording then skips that line.
+- Recurring bills can be marked paid before their due date with the new check in Home's upcoming list. The bill
+  is recorded today and is not recorded again on its due date.
+
 ## [5.15] - 2026-11-20
 
 ### Changed

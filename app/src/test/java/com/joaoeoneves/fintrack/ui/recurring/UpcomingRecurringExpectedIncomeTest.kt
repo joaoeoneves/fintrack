@@ -1,11 +1,13 @@
 package com.joaoeoneves.fintrack.ui.recurring
 
 import android.app.Application
+import com.joaoeoneves.fintrack.data.FakeCategoryRepository
 import com.joaoeoneves.fintrack.data.FakeIncomeRepository
 import com.joaoeoneves.fintrack.data.FakeMonthSettingsRepository
 import com.joaoeoneves.fintrack.data.FakePlannedIncomeRepository
 import com.joaoeoneves.fintrack.data.FakeRecurringRepository
 import com.joaoeoneves.fintrack.domain.model.PlannedIncome
+import com.joaoeoneves.fintrack.domain.usecase.HandleRecurringOccurrence
 import com.joaoeoneves.fintrack.domain.usecase.ObserveExpectedIncome
 import com.joaoeoneves.fintrack.domain.usecase.ObserveUpcomingRecurring
 import com.joaoeoneves.fintrack.testutil.MutableClock
@@ -56,6 +58,7 @@ class UpcomingRecurringExpectedIncomeTest {
         return UpcomingRecurringViewModel(
             ObserveUpcomingRecurring(recurring),
             ObserveExpectedIncome(plannedIncome, months, incomes),
+            HandleRecurringOccurrence(recurring, FakeCategoryRepository()),
             clock,
         )
     }
