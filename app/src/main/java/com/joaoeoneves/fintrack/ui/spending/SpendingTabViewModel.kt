@@ -11,13 +11,18 @@ import com.joaoeoneves.fintrack.domain.model.CategoryId
 import com.joaoeoneves.fintrack.domain.model.CategoryKind
 import com.joaoeoneves.fintrack.domain.model.Period
 import com.joaoeoneves.fintrack.domain.model.PeriodOverview
+import com.joaoeoneves.fintrack.domain.model.RecurringItem
+import com.joaoeoneves.fintrack.domain.model.RecurringType
 import com.joaoeoneves.fintrack.domain.model.canGoToNextMonth
 import com.joaoeoneves.fintrack.domain.model.canGoToNextYear
 import com.joaoeoneves.fintrack.domain.model.categoriesAboveAverage
 import com.joaoeoneves.fintrack.domain.model.currentYearMonth
 import com.joaoeoneves.fintrack.domain.model.decodePeriod
 import com.joaoeoneves.fintrack.domain.model.encode
+import com.joaoeoneves.fintrack.domain.model.isEnded
+import com.joaoeoneves.fintrack.domain.model.recurringCostOf
 import com.joaoeoneves.fintrack.domain.repository.CategoryRepository
+import com.joaoeoneves.fintrack.domain.repository.RecurringRepository
 import com.joaoeoneves.fintrack.domain.usecase.MonthlyHistory
 import com.joaoeoneves.fintrack.domain.usecase.ObserveMonthlyHistory
 import com.joaoeoneves.fintrack.domain.usecase.ObservePeriodOverview
@@ -42,6 +47,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import java.time.Clock
+import java.time.LocalDate
 import java.time.YearMonth
 import javax.inject.Inject
 
@@ -77,6 +83,7 @@ class SpendingTabViewModel
         private val observePeriodOverview: ObservePeriodOverview,
         private val observeMonthlyHistory: ObserveMonthlyHistory,
         categoryRepository: CategoryRepository,
+        recurringRepository: RecurringRepository,
         savedStateHandle: SavedStateHandle,
         private val clock: Clock,
     ) : ViewModel() {
@@ -90,6 +97,12 @@ class SpendingTabViewModel
         private val retryTrigger = MutableStateFlow(0)
         private val categories: Flow<List<Category>> =
             categoryRepository.observeCategories().catch { emit(BuiltInCategories.all) }
+
+        private val recurring: Flow<List<RecurringItem>> =
+            recurringRepository.observeRecurring().catch { e ->
+                Log.w(TAG, "Recurring flow failed", e)
+                emit(emptyList())
+            }
 
         private val periodData: Flow<PeriodData> =
             combine(selection.token, retryTrigger) { token, _ -> token }
@@ -144,9 +157,9 @@ class SpendingTabViewModel
         }
 
         val uiState: StateFlow<SpendingTabUiState> =
-            combine(periodData, history, categories) { data, monthly, catalog ->
+            combine(periodData, history, categories, recurring) { data, monthly, catalog, items ->
                 when (data) {
-                    is PeriodData.Loaded -> data.toContent(monthly, catalog)
+                    is PeriodData.Loaded -> data.toContent(monthly, catalog, items)
                     is PeriodData.Failed -> SpendingTabUiState.Error(data.message)
                 }
             }.stateIn(
@@ -176,13 +189,20 @@ class SpendingTabViewModel
         private fun PeriodData.Loaded.toContent(
             monthly: MonthlyHistory?,
             catalog: List<Category>,
+            recurringItems: List<RecurringItem>,
         ): SpendingTabUiState.Content {
             val months = periodMonthsOf(period, clock.instant(), clock.zone)
             return SpendingTabUiState.Content(
                 period = period,
                 canGoToNextMonth = canGoToNextMonth,
                 analytics = overview.analyticsOf(selectedEnvelope = null, catalog = catalog).withoutSaving(),
-                groups = overview.periodEnvelopes.envelopes.map { SpendingGroup(it.envelope.id, it.envelope.name) },
+                setup =
+                    setupSummary(
+                        catalog = catalog,
+                        groupCount = overview.periodEnvelopes.envelopes.size,
+                        recurringItems = recurringItems,
+                        today = LocalDate.now(clock),
+                    ),
                 history =
                     monthly
                         ?.takeIf { it.months.lastOrNull()?.month == months.last() }
@@ -202,3 +222,19 @@ private fun ActivityAnalytics.withoutSaving(): ActivityAnalytics =
                 hasExpenses = breakdown.categoryTotals.any { it.category.kind != CategoryKind.SAVING },
             ),
     )
+
+private fun setupSummary(
+    catalog: List<Category>,
+    groupCount: Int,
+    recurringItems: List<RecurringItem>,
+    today: LocalDate,
+): SpendingSetupSummary {
+    val cost = recurringCostOf(recurringItems, today)
+    return SpendingSetupSummary(
+        categoryCount = catalog.count { !it.archived && !it.isUnknown },
+        groupCount = groupCount,
+        recurringActiveCount =
+            recurringItems.count { it.type == RecurringType.EXPENSE && it.active && !it.isEnded(today) },
+        recurringMonthlyCents = cost.monthlyEquivalentCents,
+    )
+}

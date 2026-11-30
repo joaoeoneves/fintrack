@@ -58,9 +58,9 @@ tags:
 - scrollUntilVisible:
     element: "Working days in.*"
 - tapOn: "Working days in.*"
-- assertVisible: "Days off this month"
-- tapOn: "More days off"
-- tapOn: "More days off"
+- assertVisible: "Vacation"
+- tapOn: "More vacation days"
+- tapOn: "More vacation days"
 - tapOn: "Save"
 - scrollUntilVisible:
     element: "Working days in.*"
@@ -71,7 +71,8 @@ tags:
     id: "nav_spending"
 - assertVisible: "By category"
 - scrollUntilVisible:
-    element: "New group"
+    element: "Categories and groups.*"
+- tapOn: "Categories and groups.*"
 - tapOn: "New group"
 - tapOn: "Name"
 - inputText: "Essentials"
@@ -81,14 +82,22 @@ tags:
     text: "Food"
     index: -1
 - tapOn: "Save"
+# Back on Categories and groups: the new group's header with the chosen category under it.
+# The list keeps its scroll anchor on the old first row, so the new header can land above the fold.
+- scrollUntilVisible:
+    element: "Essentials"
+    direction: UP
+- assertVisible: "Essentials"
+- assertVisible: "Food"
+- back
 - extendedWaitUntil:
     visible: "Group"
     timeout: 10000
 
 # --- Recurring ---
 - scrollUntilVisible:
-    element: "Recurring"
-- tapOn: "Recurring"
+    element: "Recurring.*"
+- tapOn: "Recurring.*"
 - extendedWaitUntil:
     visible: "No recurring yet"
     timeout: 10000

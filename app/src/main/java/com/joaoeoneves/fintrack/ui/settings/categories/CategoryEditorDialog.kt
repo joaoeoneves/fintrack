@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import com.joaoeoneves.fintrack.R
 import com.joaoeoneves.fintrack.domain.model.BuiltInCategories
 import com.joaoeoneves.fintrack.domain.model.CategoryKind
+import com.joaoeoneves.fintrack.domain.model.Envelope
 import com.joaoeoneves.fintrack.domain.model.MAX_CATEGORY_NAME_LENGTH
 import com.joaoeoneves.fintrack.domain.model.codePointLength
 import com.joaoeoneves.fintrack.domain.model.limitInput
@@ -51,6 +52,8 @@ import com.joaoeoneves.fintrack.ui.designsystem.FinTrackBottomSheet
 import com.joaoeoneves.fintrack.ui.designsystem.MinimalTextField
 import com.joaoeoneves.fintrack.ui.designsystem.PrimaryPillButton
 import com.joaoeoneves.fintrack.ui.designsystem.SegmentedTextTabs
+import com.joaoeoneves.fintrack.ui.designsystem.SettingsChoiceRow
+import com.joaoeoneves.fintrack.ui.designsystem.SettingsRow
 import com.joaoeoneves.fintrack.ui.designsystem.SettingsSwitchRow
 import com.joaoeoneves.fintrack.ui.theme.Dimens
 import com.joaoeoneves.fintrack.ui.theme.FinTrackTheme
@@ -94,6 +97,9 @@ internal fun CategoryEditorDialog(
             IconPicker(draft.iconKey, onSelected = { draft = draft.copy(iconKey = it) })
             ColorPicker(draft.colorKey, onSelected = { draft = draft.copy(colorKey = it) })
             KindPicker(draft.kind, onSelected = { draft = draft.copy(kind = it) })
+            if (draft.kind == CategoryKind.SPENDING && state.groups.isNotEmpty()) {
+                GroupPicker(state.groups, draft.groupId, onSelected = { draft = draft.copy(groupId = it) })
+            }
             if (state.mealCardAvailable && draft.kind == CategoryKind.SPENDING) {
                 SettingsSwitchRow(
                     title = stringResource(R.string.category_field_meal_card),
@@ -258,5 +264,45 @@ private fun KindPicker(
             label = { it.label },
             onSelect = onSelected,
         )
+    }
+}
+
+/** The "Group" row of a spending category: its value is the group's name, tapping opens a sheet to choose one. */
+@Composable
+private fun GroupPicker(
+    groups: List<Envelope>,
+    selectedId: String?,
+    onSelected: (String?) -> Unit,
+) {
+    var open by remember { mutableStateOf(false) }
+    val none = stringResource(R.string.categories_ungrouped)
+    SettingsRow(
+        title = stringResource(R.string.category_field_group),
+        value = groups.firstOrNull { it.id == selectedId }?.name ?: none,
+        onClick = { open = true },
+        showChevron = true,
+    )
+    if (open) {
+        FinTrackBottomSheet(onDismissRequest = { open = false }) {
+            Text(
+                text = stringResource(R.string.category_field_group),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(bottom = Dimens.Space12),
+            )
+            Column(modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+                val pick = { id: String? ->
+                    onSelected(id)
+                    open = false
+                }
+                SettingsChoiceRow(title = none, selected = selectedId == null, onClick = { pick(null) })
+                groups.forEach { group ->
+                    SettingsChoiceRow(
+                        title = group.name,
+                        selected = group.id == selectedId,
+                        onClick = { pick(group.id) },
+                    )
+                }
+            }
+        }
     }
 }

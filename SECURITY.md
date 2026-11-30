@@ -24,6 +24,16 @@ In scope:
 Out of scope: vulnerabilities in third-party services (Firebase, Google Sign-In) themselves, and issues
 that require a rooted device or physical access to an unlocked phone.
 
+## Verifying a release
+
+Every APK on the releases page is signed with the same key. Its certificate's SHA-256 fingerprint is:
+
+```
+DC:37:A1:6A:CB:FF:2A:EB:24:09:0D:F5:2F:98:E7:D2:C5:F2:67:3B:8C:23:88:EF:E5:91:47:7E:E4:F5:ED:8A
+```
+
+An APK with any other certificate is not from this project: please report where you found it.
+
 ## Data and secrets
 
 Each signed-in user's data lives under `users/{uid}/` in Firestore and is accessible only to that user.

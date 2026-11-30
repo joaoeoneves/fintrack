@@ -17,7 +17,7 @@ sealed interface SpendingTabUiState {
         val period: Period,
         val canGoToNextMonth: Boolean,
         val analytics: ActivityAnalytics,
-        val groups: List<SpendingGroup>,
+        val setup: SpendingSetupSummary,
         val history: ActivityHistory?,
         /** Categories spending clearly more than their recent monthly average; month periods only. */
         val aboveAverage: Set<CategoryId> = emptySet(),
@@ -28,8 +28,10 @@ sealed interface SpendingTabUiState {
     ) : SpendingTabUiState
 }
 
-/** One expense group (envelope) of the tab's inline "Groups" list. */
-data class SpendingGroup(
-    val id: String,
-    val name: String,
+/** What the Spending tab's two set-up rows summarise. */
+data class SpendingSetupSummary(
+    val categoryCount: Int,
+    val groupCount: Int,
+    val recurringActiveCount: Int,
+    val recurringMonthlyCents: Long,
 )

@@ -21,7 +21,8 @@
 <p align="center">
   <a href="https://github.com/joaoeoneves/fintrack/releases/latest"><b>Download the APK</b></a> ·
   <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/joaoeoneves/fintrack"><b>Add to Obtainium</b></a> ·
-  <a href="docs/FEATURES.md">All features</a>
+  <a href="docs/FEATURES.md">All features</a> ·
+  <a href="README.pt-PT.md">Português</a>
 </p>
 
 <p align="center">
@@ -45,8 +46,8 @@ on its own.
 - **Refunds that actually net out.** Shared dinners, insurance, family paying you back: link the refund to the
   expense and the category shows what you really spent. Anything still owed stays on Home until it's paid.
 - **Yours, with no strings attached.** Use it without an account (everything in one file on your phone), or sign
-  in with Google to sync. No bank access, no ads, no analytics, no crash reporting. JSON backups you can read,
-  CSV export, MIT licence.
+  in with Google to sync. No bank access, no ads, no analytics, no crash reporting. JSON backups you can read
+  ([format](docs/BACKUP_FORMAT.md)), CSV export, MIT licence.
 
 ## How it compares
 
@@ -121,6 +122,9 @@ what the app does is in [docs/FEATURES.md](docs/FEATURES.md).
 | Who can read it     | Only you, on that phone                 | Only your account: security rules restrict every document to its owner   |
 | Leaves the phone    | Only if you export a backup             | Synced to Firestore                                                      |
 
+When signed in, requests to Firebase carry an App Check token from Google Play Integrity, which confirms they come
+from the real app; guest mode never makes that request.
+
 In both modes: no bank credentials, no ads, no analytics or crash reporting, an optional app lock (fingerprint,
 face or screen lock), and backups in a readable JSON format you can take anywhere. Signing in later offers to
 move your guest data into the account. See [SECURITY.md](SECURITY.md) for how to report a problem.
@@ -131,6 +135,22 @@ Signed APKs for Android 8.0 and later are attached to every [release](https://gi
 To get updates automatically, add `https://github.com/joaoeoneves/fintrack` as an app in
 [Obtainium](https://obtainium.imranr.dev/). The app is in English and Portuguese (pt-PT), with dark, light and
 system themes.
+
+Every release is signed with the same key. To check that an APK is the real one, compare its signing certificate
+with this SHA-256 fingerprint (for example with [AppVerifier](https://github.com/soupslurpr/AppVerifier), or
+`apksigner verify --print-certs FinTrack-vX.Y.Z.apk`):
+
+```
+com.joaoeoneves.fintrack
+DC:37:A1:6A:CB:FF:2A:EB:24:09:0D:F5:2F:98:E7:D2:C5:F2:67:3B:8C:23:88:EF:E5:91:47:7E:E4:F5:ED:8A
+```
+
+## Project status
+
+FinTrack is a personal project, used every day by its author and maintained: bugs are fixed and the app keeps
+improving, at its own pace. There is no public roadmap and no promise of features. Issues (bugs, ideas,
+questions) are read and answered; pull requests are welcome but applied by hand in the next release (see
+[Contributing](#contributing)), which is also why this repository has one commit per version.
 
 ## Built with
 
@@ -169,7 +189,9 @@ Requires JDK 21 and an Android SDK (`ANDROID_HOME`).
    Firebase app (`./gradlew signingReport` prints it).
 4. `./gradlew installDebug`
 
-Guest mode works without signing in, but the build still needs a `google-services.json` (CI writes a placeholder).
+To try the app without a Firebase project, skip steps 2 and 3 and run `scripts/ci/placeholder-google-services.sh`
+instead: it writes the placeholder `google-services.json` CI builds with. Guest mode then works fully (everything
+stays on the device); only Google sign-in and sync need a real project.
 Run the same checks as CI with `scripts/gate.sh fast` (ktlint, detekt, unit tests) or `scripts/gate.sh full`
 (also lint, the R8 build and androidTest compilation).
 
@@ -186,8 +208,9 @@ baselineprofile/       baseline profile generator
 
 ## Contributing
 
-Issues are welcome. This repository receives one commit per released version, so pull requests are applied by
-hand in the next release; [CONTRIBUTING.md](CONTRIBUTING.md) explains how. Changes are listed in
+Issues are welcome, in English or Portuguese. This repository receives one commit per released version, so pull
+requests are applied by hand in the next release; [CONTRIBUTING.md](CONTRIBUTING.md) explains how. Please follow
+the [code of conduct](CODE_OF_CONDUCT.md). Changes are listed in
 [CHANGELOG.md](CHANGELOG.md).
 
 ## License

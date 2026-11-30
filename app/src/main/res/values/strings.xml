@@ -180,7 +180,7 @@
         <item quantity="other">Exported %d transactions.</item>
     </plurals>
 
-    <string name="categories_title">Categories</string>
+    <string name="categories_title">Categories and groups</string>
     <string name="categories_add">Add category</string>
     <string name="categories_archived_header">Archived</string>
     <string name="category_edit_title">Edit category</string>
@@ -188,6 +188,24 @@
     <string name="category_field_name">Name</string>
     <string name="category_field_icon">Icon</string>
     <string name="category_field_color">Color</string>
+    <string name="spending_setup_categories">Categories and groups</string>
+    <plurals name="spending_setup_category_count">
+        <item quantity="one">1 category</item>
+        <item quantity="other">%d categories</item>
+    </plurals>
+    <plurals name="spending_setup_group_count">
+        <item quantity="one">1 group</item>
+        <item quantity="other">%d groups</item>
+    </plurals>
+    <plurals name="spending_setup_recurring">
+        <item quantity="one">%1$d active · %2$s/month</item>
+        <item quantity="other">%1$d active · %2$s/month</item>
+    </plurals>
+    <string name="spending_setup_recurring_none">None active</string>
+    <string name="categories_ungrouped">No group</string>
+    <string name="categories_new_group">New group</string>
+    <string name="category_field_group">Group</string>
+    <string name="categories_edit_group">Edit</string>
     <string name="category_field_kind">Type</string>
     <string name="category_kind_spending">Spending</string>
     <string name="category_kind_saving">Investment</string>
@@ -354,7 +372,6 @@
     <string name="nav_income">Income</string>
     <string name="nav_spending">Spending</string>
     <string name="tab_configure">Adjustments</string>
-    <string name="spending_new_group">New group</string>
     <string name="insights_split_title">Fixed vs variable</string>
     <string name="insights_split_fixed">Fixed</string>
     <string name="insights_split_variable">Variable</string>
@@ -543,7 +560,6 @@
     <string name="envelope_error_name_duplicate">A group with this name already exists</string>
     <string name="salary_setup_done">Salary saved</string>
     <string name="plan_configure_bills">Recurring</string>
-    <string name="plan_configure_categories">Categories</string>
     <string name="home_start_title">Get started</string>
     <string name="home_start_progress">%1$d of %2$d</string>
     <string name="home_start_dismiss">Dismiss</string>

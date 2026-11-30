@@ -31,8 +31,9 @@ class CategoriesViewModelTest : CategoriesViewModelTestBase() {
             val content = started.content()
             assertEquals(
                 BuiltInCategories.all.filterNot { it.archived }.map { it.id } + gym.id,
-                content.active.map { it.id },
+                content.sections.flatMap { it.categories }.map { it.id },
             )
+            assertEquals(1, content.sections.size)
             assertEquals(listOf(BuiltInCategories.RECURRING.id, old.id), content.archived.map { it.id })
             assertNull(content.editor)
             assertNull(content.deleteDialog)

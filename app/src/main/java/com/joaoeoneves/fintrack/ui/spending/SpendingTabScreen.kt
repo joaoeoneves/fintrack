@@ -12,6 +12,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -20,6 +21,7 @@ import com.joaoeoneves.fintrack.domain.model.Period
 import com.joaoeoneves.fintrack.ui.common.ErrorState
 import com.joaoeoneves.fintrack.ui.common.TabScaffold
 import com.joaoeoneves.fintrack.ui.common.asString
+import com.joaoeoneves.fintrack.ui.common.formatAmountCents
 import com.joaoeoneves.fintrack.ui.common.history.SpendingHistory
 import com.joaoeoneves.fintrack.ui.common.period.PeriodSelector
 import com.joaoeoneves.fintrack.ui.designsystem.AddTransactionPill
@@ -101,7 +103,7 @@ fun SpendingTabScreen(
                             yearScale = current.period is Period.Year,
                             onMonthClick = viewModel::onMonthSelected,
                         )
-                        SpendingConfigure(current.groups, navigation)
+                        SpendingConfigure(current.setup, navigation)
                     }
             }
         }
@@ -124,31 +126,44 @@ private fun SpendingAddPill(
 
 @Composable
 private fun SpendingConfigure(
-    groups: List<SpendingGroup>,
+    setup: SpendingSetupSummary,
     navigation: SpendingTabNavigation,
 ) {
+    val categories =
+        pluralStringResource(R.plurals.spending_setup_category_count, setup.categoryCount, setup.categoryCount)
+    val categoriesSummary =
+        if (setup.groupCount > 0) {
+            val groups =
+                pluralStringResource(R.plurals.spending_setup_group_count, setup.groupCount, setup.groupCount)
+            "$categories · $groups"
+        } else {
+            categories
+        }
+    val recurringSummary =
+        if (setup.recurringActiveCount > 0) {
+            pluralStringResource(
+                R.plurals.spending_setup_recurring,
+                setup.recurringActiveCount,
+                setup.recurringActiveCount,
+                formatAmountCents(setup.recurringMonthlyCents),
+            )
+        } else {
+            stringResource(R.string.spending_setup_recurring_none)
+        }
     SettingsGroup(
         label = stringResource(R.string.tab_configure),
         modifier = Modifier.padding(horizontal = Dimens.ScreenPadding).padding(top = Dimens.Space16),
     ) {
         SettingsRow(
-            title = stringResource(R.string.plan_configure_categories),
+            title = stringResource(R.string.spending_setup_categories),
+            supportingText = categoriesSummary,
             onClick = navigation.onOpenCategories,
-            showChevron = true,
-        )
-        groups.forEach { group ->
-            Hairline()
-            SettingsRow(title = group.name, onClick = { navigation.onOpenGroup(group.id) }, showChevron = true)
-        }
-        Hairline()
-        SettingsRow(
-            title = stringResource(R.string.spending_new_group),
-            onClick = { navigation.onOpenGroup(null) },
             showChevron = true,
         )
         Hairline()
         SettingsRow(
             title = stringResource(R.string.plan_configure_bills),
+            supportingText = recurringSummary,
             onClick = navigation.onOpenRecurring,
             showChevron = true,
         )

@@ -9,10 +9,12 @@ import com.joaoeoneves.fintrack.domain.model.BuiltInCategories
 import com.joaoeoneves.fintrack.domain.model.Category
 import com.joaoeoneves.fintrack.domain.model.CategoryId
 import com.joaoeoneves.fintrack.domain.model.CategoryKind
+import com.joaoeoneves.fintrack.domain.model.Envelope
 import com.joaoeoneves.fintrack.domain.model.active
 import com.joaoeoneves.fintrack.domain.model.usesMealCard
 import com.joaoeoneves.fintrack.domain.repository.BuiltInCategoryNames
 import com.joaoeoneves.fintrack.domain.repository.CategoryRepository
+import com.joaoeoneves.fintrack.domain.repository.EnvelopeRepository
 import com.joaoeoneves.fintrack.domain.repository.SalaryProfileRepository
 import com.joaoeoneves.fintrack.domain.usecase.CategoryMovePreview
 import com.joaoeoneves.fintrack.domain.usecase.CategoryUsage
@@ -47,7 +49,7 @@ private const val KEY_EDIT_HANDLED = "editHandled"
 // disappears, so a configuration change doesn't tear it down and re-subscribe.
 private const val SUBSCRIPTION_TIMEOUT_MS = 5_000L
 
-@Suppress("TooManyFunctions") // One handler per user action on the screen.
+@Suppress("TooManyFunctions", "LongParameterList") // One handler per action; Hilt takes one parameter per source.
 @HiltViewModel
 class CategoriesViewModel(
     private val categoryRepository: CategoryRepository,
@@ -57,6 +59,8 @@ class CategoriesViewModel(
     private val savedStateHandle: SavedStateHandle,
     /** Whether the meal-card switch applies (see `usesMealCard`); the editor hides it while it does not. */
     private val mealCardAvailable: Flow<Boolean> = flowOf(false),
+    /** The groups (envelopes) a spending category can belong to. */
+    private val envelopes: Flow<List<Envelope>> = flowOf(emptyList()),
 ) : ViewModel() {
     @Inject
     constructor(
@@ -66,6 +70,7 @@ class CategoriesViewModel(
         moveCategoryItems: MoveCategoryItems,
         savedStateHandle: SavedStateHandle,
         salaryProfiles: SalaryProfileRepository,
+        envelopeRepository: EnvelopeRepository,
     ) : this(
         categoryRepository,
         checkCategoryUsage,
@@ -73,6 +78,7 @@ class CategoriesViewModel(
         moveCategoryItems,
         savedStateHandle,
         salaryProfiles.observeSalaryProfile().map { it.usesMealCard() }.catch { emit(false) },
+        envelopeRepository.observeEnvelopes().catch { emit(emptyList()) },
     )
 
     private val editor = MutableStateFlow<CategoryEditorState?>(null)
@@ -84,9 +90,20 @@ class CategoriesViewModel(
     @Volatile
     private var catalog: List<Category> = BuiltInCategories.all
 
+    @Volatile
+    private var groups: List<Envelope> = emptyList()
+
     private val deletions = Channel<Category>(Channel.BUFFERED)
 
+    private val newGroups = Channel<String>(Channel.BUFFERED)
+
+    // Group ids of the previous emission; null until the first one, so opening the screen never scrolls.
+    private var knownGroupIds: Set<String>? = null
+
     val errorEvent: Flow<UiText> = errors.receiveAsFlow()
+
+    /** The id of each group that just appeared (e.g. created in the editor), for the list to scroll to. */
+    val newGroupEvent: Flow<String> = newGroups.receiveAsFlow()
 
     /** Each category just deleted, for an undo snackbar. */
     val deletedEvent: Flow<Category> = deletions.receiveAsFlow()
@@ -100,13 +117,16 @@ class CategoriesViewModel(
             editor,
             deleteDialog,
             moveDialog,
-            mealCardAvailable,
-        ) { categories, editorState, dialog, move, mealCard ->
+            combine(mealCardAvailable, envelopes.onEach { groups = it }, ::Pair),
+        ) { categories, editorState, dialog, move, (mealCard, groupList) ->
             openRequestedEditorOnce(categories)
+            newGroupId(knownGroupIds, groupList)?.let { newGroups.trySend(it) }
+            knownGroupIds = groupList.mapTo(mutableSetOf()) { it.id }
             CategoriesUiState.Content(
-                active = categories.active(),
+                sections = sectionsOf(categories.active(), groupList),
+                groups = groupList,
                 archived = categories.filter { it.archived },
-                editor = editorState?.copy(mealCardAvailable = mealCard),
+                editor = editorState?.copy(mealCardAvailable = mealCard, groups = groupList),
                 deleteDialog = dialog,
                 moveDialog = move,
             )
@@ -143,6 +163,7 @@ class CategoriesViewModel(
                             iconKey = category.iconKey,
                             colorKey = category.colorKey,
                             kind = category.kind,
+                            groupId = category.groupId?.takeIf { id -> groups.any { it.id == id } },
                             mealCardByDefault = category.mealCardByDefault,
                         ),
                 )
@@ -172,6 +193,7 @@ class CategoriesViewModel(
                         iconKey = draft.iconKey,
                         colorKey = draft.colorKey,
                         kind = draft.kind,
+                        groupId = draft.groupId.takeIf { draft.kind == CategoryKind.SPENDING },
                         mealCardByDefault = draft.mealCardByDefault && draft.kind == CategoryKind.SPENDING,
                     ),
                 )
@@ -181,7 +203,14 @@ class CategoriesViewModel(
 
     // The repository's add has no meal-card flag, so a category usually paid with the card is flagged right after.
     private suspend fun addNew(draft: CategoryDraft): Result<*> {
-        val added = categoryRepository.addCategory(draft.name.trim(), draft.iconKey, draft.colorKey, draft.kind, null)
+        val added =
+            categoryRepository.addCategory(
+                draft.name.trim(),
+                draft.iconKey,
+                draft.colorKey,
+                draft.kind,
+                draft.groupId.takeIf { draft.kind == CategoryKind.SPENDING },
+            )
         val id = added.getOrNull()
         return if (id != null && draft.mealCardByDefault && draft.kind == CategoryKind.SPENDING) {
             val created = categoryRepository.observeCategories().first().find { it.id == id }
@@ -196,7 +225,7 @@ class CategoriesViewModel(
         direction: MoveDirection,
     ) {
         val current = catalog
-        val newActive = current.moved(id, direction)
+        val newActive = current.movedWithinSection(id, direction) { sectionKeyOf(it, groups) }
         if (newActive != current.active().map { it.id }) {
             val archivedIds = current.filter { it.archived }.map { it.id }
             launchWrite { categoryRepository.reorder(newActive + archivedIds) }

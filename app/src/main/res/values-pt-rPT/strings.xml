@@ -180,7 +180,7 @@
         <item quantity="other">%d movimentos exportados.</item>
     </plurals>
 
-    <string name="categories_title">Categorias</string>
+    <string name="categories_title">Categorias e grupos</string>
     <string name="categories_add">Adicionar categoria</string>
     <string name="categories_archived_header">Arquivadas</string>
     <string name="category_edit_title">Editar categoria</string>
@@ -188,6 +188,27 @@
     <string name="category_field_name">Nome</string>
     <string name="category_field_icon">Ícone</string>
     <string name="category_field_color">Cor</string>
+    <string name="spending_setup_categories">Categorias e grupos</string>
+    <plurals name="spending_setup_category_count">
+        <item quantity="one">%d categoria</item>
+        <item quantity="many">%d categorias</item>
+        <item quantity="other">%d categorias</item>
+    </plurals>
+    <plurals name="spending_setup_group_count">
+        <item quantity="one">%d grupo</item>
+        <item quantity="many">%d grupos</item>
+        <item quantity="other">%d grupos</item>
+    </plurals>
+    <plurals name="spending_setup_recurring">
+        <item quantity="one">%1$d ativo · %2$s/mês</item>
+        <item quantity="many">%1$d ativos · %2$s/mês</item>
+        <item quantity="other">%1$d ativos · %2$s/mês</item>
+    </plurals>
+    <string name="spending_setup_recurring_none">Nenhum ativo</string>
+    <string name="categories_ungrouped">Sem grupo</string>
+    <string name="categories_new_group">Novo grupo</string>
+    <string name="category_field_group">Grupo</string>
+    <string name="categories_edit_group">Editar</string>
     <string name="category_field_kind">Tipo</string>
     <string name="category_kind_spending">Gastos</string>
     <string name="category_kind_saving">Investimento</string>
@@ -361,7 +382,6 @@
     <string name="nav_income">Rendimentos</string>
     <string name="nav_spending">Gastos</string>
     <string name="tab_configure">Ajustes</string>
-    <string name="spending_new_group">Novo grupo</string>
     <string name="insights_split_title">Fixo vs. variável</string>
     <string name="insights_split_fixed">Fixo</string>
     <string name="insights_split_variable">Variável</string>
@@ -554,7 +574,6 @@
     <string name="envelope_error_name_duplicate">Já existe um grupo com este nome</string>
     <string name="salary_setup_done">Salário guardado</string>
     <string name="plan_configure_bills">Recorrentes</string>
-    <string name="plan_configure_categories">Categorias</string>
     <string name="home_start_title">Começar</string>
     <string name="home_start_progress">%1$d de %2$d</string>
     <string name="home_start_dismiss">Dispensar</string>

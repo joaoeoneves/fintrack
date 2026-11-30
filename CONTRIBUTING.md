@@ -16,8 +16,10 @@ Day-to-day development happens elsewhere, so `main` only moves when a version is
 ## Building it
 
 1. Install JDK 21 and an Android SDK (`ANDROID_HOME`).
-2. Follow "Build it yourself" in the [README](README.md): you need your own Firebase project and a
-   `google-services.json` in `app/` (gitignored, never commit it).
+2. For guest mode only, run `scripts/ci/placeholder-google-services.sh` (writes a placeholder
+   `google-services.json`; no Firebase project needed). To work on sign-in and sync, follow "Build it yourself" in
+   the [README](README.md) with your own Firebase project and `google-services.json` in `app/` (gitignored, never
+   commit it).
 3. `./gradlew installDebug` to run on a device or emulator. Guest mode needs no sign-in.
 
 Before sending a change, run the shared quality gate from the repository root:
@@ -35,4 +37,5 @@ ktlint and detekt are enforced. Add or update unit tests under `app/src/test` fo
 document at the app's limits must still fit in the 1000-expression budget Firestore allows per request. Never commit secrets or real financial data;
 screenshots must use demo data.
 
-For security problems see [SECURITY.md](SECURITY.md).
+For security problems see [SECURITY.md](SECURITY.md). Everyone taking part follows the
+[code of conduct](CODE_OF_CONDUCT.md).

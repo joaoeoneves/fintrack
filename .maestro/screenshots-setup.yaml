@@ -61,8 +61,8 @@ appId: com.joaoeoneves.fintrack
 - tapOn:
     id: "nav_spending"
 - scrollUntilVisible:
-    element: "Recurring"
-- tapOn: "Recurring"
+    element: "Recurring.*"
+- tapOn: "Recurring.*"
 - tapOn: "Add recurring"
 - inputText: "72500"
 - tapOn: "Name"

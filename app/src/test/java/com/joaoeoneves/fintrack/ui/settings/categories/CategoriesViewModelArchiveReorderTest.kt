@@ -30,12 +30,12 @@ class CategoriesViewModelArchiveReorderTest : CategoriesViewModelTestBase() {
             viewModel.onToggleArchived(gym.id)
             advanceUntilIdle()
             assertEquals(listOf(BuiltInCategories.RECURRING.id, gym.id), viewModel.content().archived.map { it.id })
-            assertTrue(viewModel.content().active.none { it.id == gym.id })
+            assertTrue(viewModel.activeCategories().none { it.id == gym.id })
 
             viewModel.onToggleArchived(gym.id)
             advanceUntilIdle()
             assertEquals(listOf(BuiltInCategories.RECURRING.id), viewModel.content().archived.map { it.id })
-            assertTrue(viewModel.content().active.any { it.id == gym.id })
+            assertTrue(viewModel.activeCategories().any { it.id == gym.id })
         }
 
     @Test
@@ -44,7 +44,7 @@ class CategoriesViewModelArchiveReorderTest : CategoriesViewModelTestBase() {
             val onlyActive = BuiltInCategories.all.drop(1).map { it.copy(archived = true) }
             val repo = FakeCategoryRepository(onlyActive)
             val viewModel = start(repo)
-            assertEquals(listOf(BuiltInCategories.TRANSFER.id), viewModel.content().active.map { it.id })
+            assertEquals(listOf(BuiltInCategories.TRANSFER.id), viewModel.activeCategories().map { it.id })
 
             viewModel.onToggleArchived(BuiltInCategories.TRANSFER.id)
             advanceUntilIdle()
@@ -138,8 +138,7 @@ class CategoriesViewModelArchiveReorderTest : CategoriesViewModelTestBase() {
             assertEquals(
                 BuiltInCategories.TRANSFER.id,
                 viewModel
-                    .content()
-                    .active
+                    .activeCategories()
                     .first()
                     .id,
             )

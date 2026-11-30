@@ -8,6 +8,12 @@ Earlier versions were tagged `vX.Y` and keep those names.
 
 ## [Unreleased]
 
+## [5.19.0] - 2026-11-30
+
+### Changed
+- Spending's settings are two rows, Categories and groups and Recurring, each with a short summary. Categories are
+  shown under their groups, groups are created and edited there, and a category's group can be set in its editor.
+
 ## [5.18.1] - 2026-11-30
 
 ### Fixed

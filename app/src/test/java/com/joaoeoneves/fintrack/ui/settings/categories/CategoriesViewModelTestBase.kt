@@ -6,11 +6,14 @@ import com.joaoeoneves.fintrack.data.FakeBuiltInCategoryNames
 import com.joaoeoneves.fintrack.data.FakeCategoryRepository
 import com.joaoeoneves.fintrack.data.FakeExpenseRepository
 import com.joaoeoneves.fintrack.data.FakeRecurringRepository
+import com.joaoeoneves.fintrack.domain.model.Envelope
 import com.joaoeoneves.fintrack.domain.usecase.CheckCategoryUsage
 import com.joaoeoneves.fintrack.domain.usecase.MoveCategoryItems
 import com.joaoeoneves.fintrack.ui.common.UiText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -44,6 +47,7 @@ abstract class CategoriesViewModelTestBase {
     protected fun newViewModel(
         repo: FakeCategoryRepository,
         editId: String? = null,
+        envelopes: Flow<List<Envelope>> = flowOf(emptyList()),
     ): CategoriesViewModel =
         CategoriesViewModel(
             repo,
@@ -51,14 +55,16 @@ abstract class CategoriesViewModelTestBase {
             FakeBuiltInCategoryNames(),
             MoveCategoryItems(expenses, recurring, testDispatcher),
             SavedStateHandle(listOfNotNull(editId?.let { "editId" to it }).toMap()),
+            envelopes = envelopes,
         )
 
     /** Creates the view model, collects its state and events, and lets the first emission land. */
     protected fun TestScope.start(
         repo: FakeCategoryRepository,
         editId: String? = null,
+        envelopes: Flow<List<Envelope>> = flowOf(emptyList()),
     ): CategoriesViewModel {
-        val viewModel = newViewModel(repo, editId)
+        val viewModel = newViewModel(repo, editId, envelopes)
         backgroundScope.launch(testDispatcher) { viewModel.uiState.collect {} }
         val unconfined = UnconfinedTestDispatcher(testScheduler)
         backgroundScope.launch(unconfined) { viewModel.errorEvent.collect { errors += it } }
@@ -67,4 +73,7 @@ abstract class CategoriesViewModelTestBase {
     }
 
     protected fun CategoriesViewModel.content() = uiState.value as CategoriesUiState.Content
+
+    /** The active categories in the order the screen shows them, sections flattened. */
+    protected fun CategoriesViewModel.activeCategories() = content().sections.flatMap { it.categories }
 }

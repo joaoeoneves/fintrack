@@ -9,8 +9,11 @@ import com.joaoeoneves.fintrack.data.FakeMonthSettingsRepository
 import com.joaoeoneves.fintrack.data.FakePlannedIncomeRepository
 import com.joaoeoneves.fintrack.data.FakeRecurringRepository
 import com.joaoeoneves.fintrack.domain.model.BuiltInCategories
+import com.joaoeoneves.fintrack.domain.model.Envelope
 import com.joaoeoneves.fintrack.domain.model.Expense
 import com.joaoeoneves.fintrack.domain.model.Period
+import com.joaoeoneves.fintrack.domain.model.RecurringFrequency
+import com.joaoeoneves.fintrack.domain.model.RecurringType
 import com.joaoeoneves.fintrack.domain.model.encode
 import com.joaoeoneves.fintrack.domain.repository.ExpenseRepository
 import com.joaoeoneves.fintrack.domain.usecase.ObserveMonthlyHistory
@@ -18,7 +21,9 @@ import com.joaoeoneves.fintrack.domain.usecase.ObservePeriodOverview
 import com.joaoeoneves.fintrack.domain.usecase.PlanDataSources
 import com.joaoeoneves.fintrack.testutil.CountingExpenseRepository
 import com.joaoeoneves.fintrack.testutil.CountingIncomeRepository
+import com.joaoeoneves.fintrack.testutil.recurringItem
 import com.joaoeoneves.fintrack.testutil.testExpense
+import com.joaoeoneves.fintrack.testutil.userCategory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -66,10 +71,14 @@ class SpendingTabViewModelTest {
         val expenseRepo: CountingExpenseRepository,
     )
 
+    @Suppress("LongParameterList") // each test overrides only the source it cares about
     private fun setup(
         vararg args: Pair<String, Any?>,
         expenseRepo: ExpenseRepository? = null,
         vmClock: Clock = clock,
+        categories: FakeCategoryRepository = FakeCategoryRepository(),
+        groups: List<Envelope> = emptyList(),
+        recurring: FakeRecurringRepository = FakeRecurringRepository(),
     ): Setup {
         val counting = CountingExpenseRepository(listOf<Expense>(testExpense("e", 100L, clock.instant())))
         val transactions = CombinedTransactionRepository(expenseRepo ?: counting, CountingIncomeRepository(emptyList()))
@@ -77,15 +86,16 @@ class SpendingTabViewModelTest {
             PlanDataSources(
                 plannedIncome = FakePlannedIncomeRepository(),
                 monthSettings = FakeMonthSettingsRepository(),
-                categories = FakeCategoryRepository(),
-                envelopes = FakeEnvelopeRepository(),
+                categories = categories,
+                envelopes = FakeEnvelopeRepository(groups),
                 recurring = FakeRecurringRepository(),
             )
         val vm =
             SpendingTabViewModel(
                 ObservePeriodOverview(transactionRepository = transactions, sources = sources),
                 ObserveMonthlyHistory(transactions, sources),
-                FakeCategoryRepository(),
+                categories,
+                recurring,
                 SavedStateHandle(mapOf(*args)),
                 vmClock,
             )
@@ -251,5 +261,80 @@ class SpendingTabViewModelTest {
             val c = content(setup("period" to Period.Year(2026).encode(), expenseRepo = aboveAverageRepo(9_000L)).vm)
 
             assertTrue(c.aboveAverage.isEmpty())
+        }
+
+    // ---- set-up summary ----
+
+    @Test
+    fun setup_categoryCountExcludesArchivedAndUnknown() =
+        runTest(testDispatcher) {
+            val allActive = content(setup().vm).setup.categoryCount
+            val repo = FakeCategoryRepository(listOf(userCategory("c1"), userCategory("c2", archived = true)))
+
+            val c = content(setup(categories = repo).vm)
+
+            assertEquals(allActive + 1, c.setup.categoryCount)
+        }
+
+    @Test
+    fun setup_groupCountIsTheNumberOfGroups() =
+        runTest(testDispatcher) {
+            assertEquals(0, content(setup().vm).setup.groupCount)
+
+            val groups = listOf(Envelope("g1", "Home", 0), Envelope("g2", "Fun", 1))
+            assertEquals(2, content(setup(groups = groups).vm).setup.groupCount)
+        }
+
+    @Test
+    fun setup_recurring_monthlyAndYearlyItemsAreSummedAsMonthlyEquivalent() =
+        runTest(testDispatcher) {
+            val items =
+                listOf(
+                    recurringItem("m", amountCents = 12_000L),
+                    recurringItem("y", amountCents = 12_000L, frequency = RecurringFrequency.YEARLY),
+                )
+
+            val c = content(setup(recurring = FakeRecurringRepository(items)).vm)
+
+            // 120 per month plus 120 per year spread over twelve months.
+            assertEquals(2, c.setup.recurringActiveCount)
+            assertEquals(13_000L, c.setup.recurringMonthlyCents)
+        }
+
+    @Test
+    fun setup_recurring_pausedEndedAndIncomeItemsAreNotCounted() =
+        runTest(testDispatcher) {
+            val items =
+                listOf(
+                    recurringItem("live", amountCents = 1_000L),
+                    recurringItem("paused", amountCents = 5_000L, active = false),
+                    recurringItem("ended", amountCents = 7_000L, endDate = LocalDate.of(2026, 9, 30)),
+                    recurringItem("income", type = RecurringType.INCOME, amountCents = 9_000L),
+                )
+
+            val c = content(setup(recurring = FakeRecurringRepository(items)).vm)
+
+            assertEquals(1, c.setup.recurringActiveCount)
+            assertEquals(1_000L, c.setup.recurringMonthlyCents)
+        }
+
+    @Test
+    fun setup_recurring_noItemsIsZero() =
+        runTest(testDispatcher) {
+            val c = content(setup().vm)
+
+            assertEquals(0, c.setup.recurringActiveCount)
+            assertEquals(0L, c.setup.recurringMonthlyCents)
+        }
+
+    @Test
+    fun setup_recurring_failingFlowFallsBackToZeroAndStillShowsContent() =
+        runTest(testDispatcher) {
+            val failing = FakeRecurringRepository(nextObserveError = IllegalStateException("boom"))
+
+            val c = content(setup(recurring = failing).vm)
+
+            assertEquals(0, c.setup.recurringActiveCount)
+            assertEquals(0L, c.setup.recurringMonthlyCents)
         }
 }

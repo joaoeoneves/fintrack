@@ -24,8 +24,8 @@ Everything the app does, screen by screen. The [README](../README.md) has the sh
   received.
 - **Spending**: spent, fixed versus variable, evolution, and spending by category or by group (a name
   plus its categories) with a Category | Group switch; a category spending more than its recent average is marked *above
-  average*. Recurring bills and investments are managed here,
-  with their yearly cost (monthly and yearly items apart) and the month each one ends.
+  average*. Two set-up rows at the bottom open *Categories and groups* and *Recurring* (bills and investments,
+  with their yearly cost (monthly and yearly items apart) and the month each one ends).
 - Tapping a bar in a year chart shows that month's figures and opens the month.
 - Detail pages per category and per income source. For the net salary source it shows what was received
   at the end of a month against what was spent in the next one.
@@ -36,8 +36,9 @@ Everything the app does, screen by screen. The [README](../README.md) has the sh
   share and the real spend. An expense can be duplicated, and a new one can be split across categories
   (*More options*); opening any part of a split edits all its parts together. When you add an expense, the category you used last time for that name
   is suggested.
-- Categories: built-ins plus your own (new users also start with Home, Transport, Health and Leisure) (name, icon, colour, spending or saving), with rename, reorder,
-  archive and delete. *How it works* in Settings explains categories, groups, recurring items and To review.
+- Categories: built-ins plus your own (new users also start with Home, Transport, Health and Leisure) (name, icon, colour, spending or saving), with rename, reorder (within its group),
+  archive and delete. They are listed under their groups; groups are created, renamed and deleted on that screen, and a
+  category's group is also set in its editor. *How it works* in Settings explains categories, groups, recurring items and To review.
 - Income lines that change over time keep their history: a new amount applies
   from the month you choose (*Valid from*) and earlier months keep the old one.
 - CSV export of expenses and income (one file with a type column).

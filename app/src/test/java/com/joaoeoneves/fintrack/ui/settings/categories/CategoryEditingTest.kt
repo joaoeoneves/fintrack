@@ -4,9 +4,11 @@ import com.joaoeoneves.fintrack.domain.model.BuiltInCategories
 import com.joaoeoneves.fintrack.domain.model.Category
 import com.joaoeoneves.fintrack.domain.model.CategoryId
 import com.joaoeoneves.fintrack.domain.model.CategoryKind
+import com.joaoeoneves.fintrack.domain.model.Envelope
 import com.joaoeoneves.fintrack.testutil.userCategory
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CategoryEditingTest {
@@ -71,6 +73,139 @@ class CategoryEditingTest {
     fun moved_unknownIdIsNoOp() {
         assertEquals(ids("a", "b", "c"), abc.moved(CategoryId("nope"), MoveDirection.UP))
         assertEquals(ids("a", "b", "c"), abc.moved(CategoryId("nope"), MoveDirection.DOWN))
+    }
+
+    // ---- sectionsOf / movedWithinSection ----
+
+    private val food = Envelope("g-food", "Food", 0)
+    private val home = Envelope("g-home", "Home", 1)
+
+    private fun inGroup(
+        id: String,
+        groupId: String?,
+        order: Int,
+        kind: CategoryKind = CategoryKind.SPENDING,
+        archived: Boolean = false,
+    ) = userCategory(id, order = order, kind = kind, archived = archived).copy(groupId = groupId)
+
+    private fun List<CategorySection>.idsOf(index: Int) = this[index].categories.map { it.id.value }
+
+    @Test
+    fun sectionsOf_oneSectionPerGroupInGroupOrder_emptyGroupKept() {
+        val late = Envelope("g-a", "Late", 5)
+        val sections =
+            sectionsOf(listOf(inGroup("x", "g-home", 0), inGroup("y", "g-food", 1)), listOf(late, home, food))
+
+        assertEquals(listOf("g-food", "g-home", "g-a"), sections.map { it.groupId })
+        assertTrue(sections.all { it.kind == SectionKind.GROUP })
+        assertEquals(listOf("Food", "Home", "Late"), sections.map { it.title })
+        assertEquals(listOf("y"), sections.idsOf(0))
+        assertEquals(listOf("x"), sections.idsOf(1))
+        assertTrue(sections[2].categories.isEmpty())
+    }
+
+    @Test
+    fun sectionsOf_sameOrderGroupsTieBreakById() {
+        val sections = sectionsOf(emptyList(), listOf(Envelope("b", "B", 0), Envelope("a", "A", 0)))
+
+        assertEquals(listOf("a", "b"), sections.map { it.groupId })
+    }
+
+    @Test
+    fun sectionsOf_ungroupedAndDanglingGroupFollowGroups_thenInvestments() {
+        val active =
+            listOf(
+                inGroup("filed", "g-food", 0),
+                inGroup("none", null, 1),
+                inGroup("dangling", "g-gone", 2),
+                inGroup("fund", "g-food", 3, kind = CategoryKind.SAVING),
+            )
+
+        val sections = sectionsOf(active, listOf(food))
+
+        assertEquals(
+            listOf(SectionKind.GROUP, SectionKind.UNGROUPED, SectionKind.INVESTMENTS),
+            sections.map { it.kind },
+        )
+        assertEquals(listOf("filed"), sections.idsOf(0))
+        assertEquals(listOf("none", "dangling"), sections.idsOf(1))
+        assertEquals(listOf("fund"), sections.idsOf(2))
+        assertNull(sections[1].title)
+        assertNull(sections[1].groupId)
+    }
+
+    @Test
+    fun sectionsOf_emptyUngroupedAndInvestmentsAreOmitted() {
+        val sections = sectionsOf(listOf(inGroup("a", "g-food", 0)), listOf(food))
+
+        assertEquals(listOf(SectionKind.GROUP), sections.map { it.kind })
+    }
+
+    @Test
+    fun sectionsOf_noGroups_oneUntitledSectionInGlobalOrder() {
+        val active =
+            listOf(
+                inGroup("a", "g-food", 0),
+                inGroup("fund", null, 1, kind = CategoryKind.SAVING),
+                inGroup("c", null, 2),
+            )
+
+        val sections = sectionsOf(active, emptyList())
+
+        assertEquals(1, sections.size)
+        assertNull(sections.single().title)
+        assertEquals(listOf("a", "fund", "c"), sections.idsOf(0))
+    }
+
+    @Test
+    fun sectionsOf_noActiveCategoriesNoGroups_isOneEmptySection() {
+        assertEquals(1, sectionsOf(emptyList(), emptyList()).size)
+    }
+
+    @Test
+    fun sectionKeyOf_followsTheRules() {
+        assertEquals("all", sectionKeyOf(inGroup("a", "g-food", 0), emptyList()))
+        assertEquals("g-food", sectionKeyOf(inGroup("a", "g-food", 0), listOf(food)))
+        assertEquals("ungrouped", sectionKeyOf(inGroup("a", "g-gone", 0), listOf(food)))
+        assertEquals("investments", sectionKeyOf(inGroup("a", "g-food", 0, CategoryKind.SAVING), listOf(food)))
+    }
+
+    private val mixed =
+        listOf(
+            inGroup("a1", "g-food", 0),
+            inGroup("h1", "g-home", 1),
+            inGroup("a2", "g-food", 2),
+            inGroup("h2", "g-home", 3),
+        )
+
+    private fun List<Category>.moveInSection(
+        id: CategoryId,
+        direction: MoveDirection,
+    ) = movedWithinSection(id, direction) { it.groupId }
+
+    @Test
+    fun movedWithinSection_swapsWithTheNextOfTheSameSection_skippingOthers() {
+        assertEquals(ids("a2", "h1", "a1", "h2"), mixed.moveInSection(CategoryId("a1"), MoveDirection.DOWN))
+        assertEquals(ids("a1", "h2", "a2", "h1"), mixed.moveInSection(CategoryId("h2"), MoveDirection.UP))
+    }
+
+    @Test
+    fun movedWithinSection_unchangedAtSectionEnds() {
+        val original = ids("a1", "h1", "a2", "h2")
+
+        assertEquals(original, mixed.moveInSection(CategoryId("a1"), MoveDirection.UP))
+        assertEquals(original, mixed.moveInSection(CategoryId("a2"), MoveDirection.DOWN))
+        assertEquals(original, mixed.moveInSection(CategoryId("h1"), MoveDirection.UP))
+        assertEquals(original, mixed.moveInSection(CategoryId("h2"), MoveDirection.DOWN))
+    }
+
+    @Test
+    fun movedWithinSection_ignoresArchivedAndUnknownIds() {
+        val list = mixed + inGroup("old", "g-food", 4, archived = true)
+
+        assertEquals(ids("a1", "h1", "a2", "h2"), list.moveInSection(CategoryId("a2"), MoveDirection.DOWN))
+        assertEquals(ids("a1", "h1", "a2", "h2"), list.moveInSection(CategoryId("old"), MoveDirection.UP))
+        assertEquals(ids("a1", "h1", "a2", "h2"), list.moveInSection(CategoryId("zzz"), MoveDirection.UP))
     }
 
     // ---- newCategoryDefaults ----

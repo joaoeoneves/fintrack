@@ -3,6 +3,7 @@ package com.joaoeoneves.fintrack.ui.settings.categories
 import com.joaoeoneves.fintrack.domain.model.Category
 import com.joaoeoneves.fintrack.domain.model.CategoryId
 import com.joaoeoneves.fintrack.domain.model.CategoryKind
+import com.joaoeoneves.fintrack.domain.model.Envelope
 import com.joaoeoneves.fintrack.domain.usecase.CategoryMovePreview
 import com.joaoeoneves.fintrack.domain.usecase.CategoryUsage
 import com.joaoeoneves.fintrack.ui.common.UiText
@@ -11,7 +12,8 @@ sealed interface CategoriesUiState {
     data object Loading : CategoriesUiState
 
     data class Content(
-        val active: List<Category>,
+        val sections: List<CategorySection>,
+        val groups: List<Envelope>,
         val archived: List<Category>,
         val editor: CategoryEditorState?,
         val deleteDialog: DeleteDialogState?,
@@ -19,12 +21,28 @@ sealed interface CategoriesUiState {
     ) : CategoriesUiState
 }
 
+/** Which part of the list a [CategorySection] is. */
+enum class SectionKind { GROUP, UNGROUPED, INVESTMENTS }
+
+/**
+ * One block of the active categories. [title] is `null` for the untitled flat list shown when there are no groups;
+ * [groupId] is set for a [SectionKind.GROUP] section only.
+ */
+data class CategorySection(
+    val kind: SectionKind,
+    val groupId: String?,
+    val title: String?,
+    val categories: List<Category>,
+)
+
 /** The editable fields of the category editor dialog. */
 data class CategoryDraft(
     val name: String,
     val iconKey: String,
     val colorKey: String,
     val kind: CategoryKind,
+    /** The group (envelope) of a spending category; `null` for none. */
+    val groupId: String? = null,
     /** Prefills new expenses of the category as paid with the meal card. */
     val mealCardByDefault: Boolean = false,
 )
@@ -35,6 +53,8 @@ data class CategoryEditorState(
     val isBuiltIn: Boolean,
     val initial: CategoryDraft,
     val nameError: UiText? = null,
+    /** The groups the editor offers; the group row is hidden when empty. */
+    val groups: List<Envelope> = emptyList(),
     /** Whether the "usually paid with the meal card" switch applies (see `usesMealCard`). */
     val mealCardAvailable: Boolean = false,
 )

@@ -4,6 +4,7 @@ import com.joaoeoneves.fintrack.R
 import com.joaoeoneves.fintrack.domain.model.Category
 import com.joaoeoneves.fintrack.domain.model.CategoryId
 import com.joaoeoneves.fintrack.domain.model.CategoryKind
+import com.joaoeoneves.fintrack.domain.model.Envelope
 import com.joaoeoneves.fintrack.domain.model.MAX_CATEGORY_NAME_LENGTH
 import com.joaoeoneves.fintrack.domain.model.active
 import com.joaoeoneves.fintrack.domain.model.builtInEnglishNames
@@ -100,6 +101,77 @@ fun List<Category>.moved(
     }
 }
 
+private const val SECTION_ALL = "all"
+private const val SECTION_UNGROUPED = "ungrouped"
+private const val SECTION_INVESTMENTS = "investments"
+
+/**
+ * The section a category belongs to: one per group, then "ungrouped" (spending without a group or with a dangling
+ * one) and "investments"; with no [groups] there is a single section, so the list stays flat.
+ */
+fun sectionKeyOf(
+    category: Category,
+    groups: List<Envelope>,
+): String =
+    when {
+        groups.isEmpty() -> SECTION_ALL
+        category.kind == CategoryKind.SAVING -> SECTION_INVESTMENTS
+        groups.any { it.id == category.groupId } -> category.groupId.orEmpty()
+        else -> SECTION_UNGROUPED
+    }
+
+/**
+ * Splits the [active] categories into the screen's sections: one per group in group order (empty ones included), then
+ * the ungrouped spending categories, then the investments. Without [groups] it is one untitled section holding
+ * everything. Empty ungrouped/investments sections are left out.
+ */
+fun sectionsOf(
+    active: List<Category>,
+    groups: List<Envelope>,
+): List<CategorySection> =
+    if (groups.isEmpty()) {
+        listOf(CategorySection(SectionKind.UNGROUPED, null, null, active))
+    } else {
+        val ordered = groups.sortedWith(compareBy({ it.order }, { it.id }))
+        val byKey = active.groupBy { sectionKeyOf(it, groups) }
+        ordered.map { group ->
+            CategorySection(SectionKind.GROUP, group.id, group.name, byKey[group.id].orEmpty())
+        } +
+            listOfNotNull(
+                byKey[SECTION_UNGROUPED]?.let { CategorySection(SectionKind.UNGROUPED, null, null, it) },
+                byKey[SECTION_INVESTMENTS]?.let { CategorySection(SectionKind.INVESTMENTS, null, null, it) },
+            )
+    }
+
+/**
+ * Like [moved], but only swaps [id] with the previous/next active category of its own section ([sectionOf] names a
+ * category's section); returns the full active id list, unchanged at a section's ends.
+ */
+fun List<Category>.movedWithinSection(
+    id: CategoryId,
+    direction: MoveDirection,
+    sectionOf: (Category) -> String?,
+): List<CategoryId> {
+    val active = active()
+    val index = active.indexOfFirst { it.id == id }
+    if (index < 0) return active.map { it.id }
+    val section = sectionOf(active[index])
+    val step = if (direction == MoveDirection.UP) -1 else 1
+    val target =
+        generateSequence(index + step) { it + step }
+            .takeWhile { it in active.indices }
+            .firstOrNull { sectionOf(active[it]) == section }
+    val ids = active.map { it.id }
+    return if (target == null) {
+        ids
+    } else {
+        ids.toMutableList().apply {
+            this[index] = ids[target]
+            this[target] = id
+        }
+    }
+}
+
 /** Initial draft for a new category: first color no category uses yet (else the first color). */
 fun newCategoryDefaults(
     all: List<Category>,
@@ -112,4 +184,31 @@ fun newCategoryDefaults(
         colorKey = colorKeys.firstOrNull { it !in used } ?: colorKeys.first(),
         kind = CategoryKind.SPENDING,
     )
+}
+
+/**
+ * The id of the group in [current] that is not in [previousIds], or `null` when nothing new appeared or
+ * [previousIds] is `null` (the first emission, which must not scroll). With several new ids the last one wins.
+ */
+internal fun newGroupId(
+    previousIds: Set<String>?,
+    current: List<Envelope>,
+): String? = if (previousIds == null) null else current.lastOrNull { it.id !in previousIds }?.id
+
+/**
+ * Index of the list item holding the header of group [groupId] in the lazy list built from [sections]
+ * (one item per header, one per category), or `null` when that group has no header.
+ */
+internal fun groupHeaderIndex(
+    sections: List<CategorySection>,
+    hasGroups: Boolean,
+    groupId: String,
+): Int? {
+    var index = 0
+    for (section in sections) {
+        if (section.kind == SectionKind.GROUP && section.groupId == groupId) return index
+        val hasHeader = section.kind != SectionKind.UNGROUPED || hasGroups
+        index += (if (hasHeader) 1 else 0) + section.categories.size
+    }
+    return null
 }

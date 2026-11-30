@@ -179,7 +179,6 @@ private fun NavGraphBuilder.spendingRoutes(navController: NavHostController) {
                     SpendingTabNavigation(
                         onOpenCategory = { id, period -> navController.navigate(CategoryDetail(id, period.encode())) },
                         onOpenCategories = { navController.navigate(Categories()) },
-                        onOpenGroup = { id -> navController.navigate(EditEnvelope(envelopeId = id)) },
                         onOpenRecurring = { navController.navigate(RecurringList) },
                     ),
             )
@@ -207,7 +206,10 @@ private fun NavGraphBuilder.sharedRoutes(navController: NavHostController) {
         HowItWorksScreen(onBack = dropUnlessResumed { navController.popBackStack() })
     }
     composable<Categories> {
-        CategoriesScreen(onBack = dropUnlessResumed { navController.popBackStack() })
+        CategoriesScreen(
+            onBack = dropUnlessResumed { navController.popBackStack() },
+            onOpenGroup = { id -> navController.navigate(EditEnvelope(envelopeId = id)) },
+        )
     }
     composable<RecurringList> {
         RecurringListScreen(
